@@ -43,9 +43,24 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
   const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
   const msg = document.getElementById('msg');
   const fail = () => { msg.textContent = 'このページは開けませんでした。TOMOのトークの「町を見る」から開いてください。'; };
+  const LIFF_ID = '2013183895-PqqqvWo3';
   const key = new URLSearchParams(location.search).get('town') || '';
-  if (!/^[0-9a-f]{64}$/.test(key)) fail();
-  else fetch(API + '?json=1&town=' + key).then(r => r.json()).then(d => {
+  // 鍵付きのボタンから来たら鍵で、リッチメニュー(LIFF)から来たらLINEのIDトークンで、町のデータを取りに行く
+  const getData = () => {
+    if (/^[0-9a-f]{64}$/.test(key)) return fetch(API + '?json=1&town=' + key).then(r => r.json());
+    return new Promise((ok, ng) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+      sc.onload = ok; sc.onerror = ng;
+      document.head.appendChild(sc);
+    }).then(() => liff.init({ liffId: LIFF_ID })).then(() => {
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); }
+      const idt = liff.getIDToken();
+      if (!idt) throw new Error('no token');
+      return fetch(API + '?json=1&idt=' + encodeURIComponent(idt)).then(r => r.json());
+    });
+  };
+  getData().then(d => {
     if (!d || d.error || typeof d.svg !== 'string') return fail();
     msg.remove();
     document.body.style.background = d.bg;
