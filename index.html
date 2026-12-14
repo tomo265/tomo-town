@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>TOMOの町</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#E3F1F2}
+body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-serif;color:#134E4A}
+#town svg{display:block;width:100vw;height:100vh}
+.top{position:fixed;top:12px;left:0;right:0;text-align:center;font-size:17px;font-weight:700;pointer-events:none}
+.top span{background:rgba(255,255,255,.75);padding:6px 16px;border-radius:999px}
+.top span:empty{display:none}
+.msg{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;font-size:16px;line-height:1.7}
+.sn{pointer-events:none}.f{cursor:pointer}.f use{pointer-events:all}
+#tip{position:fixed;display:none;background:#fff;border-radius:14px;padding:8px 12px;box-shadow:0 4px 14px rgba(19,78,74,.18);font-size:14px;line-height:1.4;max-width:70vw;transform:translate(-50%,-100%);pointer-events:none}
+#tip b{display:block;font-size:15px}
+#guide{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(19,78,74,.25)}
+#guide div{background:#fff;border-radius:20px;padding:24px 22px;margin:24px;max-width:320px;text-align:center;font-size:16px;line-height:1.7}
+#guide button{margin-top:16px;background:#0ABAB5;color:#fff;border:0;border-radius:999px;padding:12px 32px;font-size:16px;font-weight:700;font-family:inherit}
+.b1,.b2,.w1,.w2,.smoke,.wave,.glint{transform-box:fill-box;transform-origin:50% 100%}
+.b1{animation:b1 3s ease-in-out infinite}.b2{animation:b2 3s ease-in-out infinite}.w1{animation:w1 4s ease-in-out infinite}.w2{animation:w2 4s ease-in-out infinite}
+.sn{animation:fall 10s linear infinite}.smoke{animation:smoke 4s ease-out infinite}.wave{animation:wave 5s ease-in-out infinite}.glint{animation:glint 2.4s ease-in-out infinite}
+@keyframes b1{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
+@keyframes b2{0%,70%,100%{transform:translateY(0) scaleY(1)}78%{transform:translateY(0) scaleY(.9)}88%{transform:translateY(-40px) scaleY(1.05)}}
+@keyframes w1{0%,100%{transform:translateX(0) rotate(-4deg)}50%{transform:translateX(60px) rotate(4deg)}}
+@keyframes w2{0%,100%{transform:translateX(0) rotate(4deg)}50%{transform:translateX(-60px) rotate(-4deg)}}
+@keyframes fall{from{transform:translate(0,0)}to{transform:translate(24px,870px)}}
+@keyframes smoke{0%{opacity:.7;transform:translateY(0) scale(.6)}100%{opacity:0;transform:translateY(-30px) scale(1.4)}}
+@keyframes wave{0%,100%{transform:translateX(0)}50%{transform:translateX(-14px)}}
+@keyframes glint{0%,100%{opacity:.2}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="town"></div>
+<div class="top"><span id="title"></span></div>
+<div id="tip"><b></b><span></span></div>
+<div class="msg" id="msg">町を読み込んでいます…</div>
+<script>
+{
+  const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
+  const msg = document.getElementById('msg');
+  const fail = () => { msg.textContent = 'このページは開けませんでした。TOMOのトークの「町を見る」から開いてください。'; };
+  const key = new URLSearchParams(location.search).get('town') || '';
+  if (!/^[0-9a-f]{64}$/.test(key)) fail();
+  else fetch(API + '?json=1&town=' + key).then(r => r.json()).then(d => {
+    if (!d || d.error || typeof d.svg !== 'string') return fail();
+    msg.remove();
+    document.body.style.background = d.bg;
+    document.documentElement.style.background = d.bg;
+    document.getElementById('town').innerHTML = d.svg;
+    document.getElementById('title').textContent = d.month + '月の町　仲間' + d.count + '匹';
+    const tip = document.getElementById('tip');
+    let tm;
+    document.querySelectorAll('.f').forEach(g => g.addEventListener('click', () => {
+      const x = d.info[g.dataset.i];
+      if (!x) return;
+      const r = g.getBoundingClientRect();
+      tip.querySelector('b').textContent = x[0];
+      tip.querySelector('span').textContent = x[1];
+      tip.style.left = Math.min(Math.max(r.left + r.width / 2, 90), innerWidth - 90) + 'px';
+      tip.style.top = (r.top - 6) + 'px';
+      tip.style.display = 'block';
+      clearTimeout(tm);
+      tm = setTimeout(() => { tip.style.display = 'none'; }, 2500);
+    }));
+    if (d.guide) {
+      const gd = document.createElement('div');
+      gd.id = 'guide';
+      gd.innerHTML = '<div>記録した支払い1件ごとに、仲間が1匹ふえるよ。<br>色は使ったお金の種類だよ。<br>仲間をタップしてみてね。<br><button type="button">はじめる</button></div>';
+      gd.querySelector('button').addEventListener('click', () => gd.remove());
+      document.body.appendChild(gd);
+    }
+  }).catch(fail);
+}
+</script>
+</body>
+</html>
