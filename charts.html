@@ -39,6 +39,11 @@ main{padding:4px 12px 40px}
 .bl .bar{flex:none}
 .save{color:var(--teal);font-weight:700;font-size:13px}
 .msg{padding:40px 24px;text-align:center;line-height:1.8}
+.inc{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.incb{border:0;background:none;padding:0;font:600 13px inherit;color:var(--teal);text-align:left;cursor:pointer;line-height:1.6}
+.incf{display:flex;align-items:center;gap:6px}
+.incf input{flex:1;min-width:0;font:16px inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
+.incf button{border:0;background:var(--teal);color:#fff;border-radius:999px;padding:8px 16px;font:600 14px inherit;cursor:pointer}
 .view{display:none}.view.on{display:block;animation:fade .25s}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
@@ -63,6 +68,37 @@ main{padding:4px 12px 40px}
   const h = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
   const fail = t => { main.innerHTML = ''; main.appendChild(h('<div class="msg"></div>')).textContent = t || 'このページは開けませんでした。TOMOのトークから開いてください。'; };
 
+  // 収入:入れたい人だけ。押すとその場で入れられる/変えられる(0で消す)
+  let IDT = '';
+  const incomeRow = (card, d) => {
+    const box = h('<div class="inc"></div>');
+    const show = () => {
+      box.innerHTML = '';
+      const b = h('<button type="button" class="incb"></button>');
+      b.textContent = d.income ? '収入 ' + yen(d.income) + ' ✏️' : '収入を入れると、毎月いくら残せたか分かるよ ✏️';
+      b.addEventListener('click', edit);
+      box.appendChild(b);
+    };
+    const edit = () => {
+      box.innerHTML = '';
+      const f = h('<form class="incf"><input type="number" inputmode="numeric" min="0" step="1"><span>円</span><button type="submit">保存</button></form>');
+      const inp = f.querySelector('input'), btn = f.querySelector('button');
+      if (d.income) inp.value = d.income;
+      f.addEventListener('submit', ev => {
+        ev.preventDefault();
+        const v = Math.max(0, Math.round(Number(inp.value) || 0));
+        btn.disabled = true;
+        fetch(API + '?json=1&act=income&v=' + v + '&idt=' + encodeURIComponent(IDT)).then(r => r.json()).then(r => {
+          if (r && r.ok) { d.income = r.income || null; const cur = document.querySelector('.tabs button.on'); render(d); if (cur) cur.click(); } else btn.disabled = false;
+        }).catch(() => { btn.disabled = false; });
+      });
+      box.appendChild(f);
+      inp.focus();
+    };
+    show();
+    card.appendChild(box);
+  };
+
   const render = d => {
     const color = {}; d.cats.forEach(c => { color[c.name] = c.color; });
     const items = Object.keys(d.now).map(k => ({ k, v: d.now[k] })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
@@ -76,8 +112,9 @@ main{padding:4px 12px 40px}
     const chips = sum.querySelector('.chips');
     const chip = t => { const s = document.createElement('span'); s.textContent = t; chips.appendChild(s); };
     if (d.goal) chip(d.goal - total >= 0 ? '🎯 目標まであと ' + yen(d.goal - total) : '🎯 目標より ' + yen(total - d.goal) + ' 多め');
-    if (d.income) chip(d.income - total >= 0 ? '💰 手取りの残り ' + yen(d.income - total) : '💰 手取りより ' + yen(total - d.income) + ' 多め');
+    if (d.income) chip(d.income - total >= 0 ? '💰 残り ' + yen(d.income - total) : '💰 収入より ' + yen(total - d.income) + ' 多め');
     if (!chips.children.length) chips.remove();
+    incomeRow(sum, d);
     main.appendChild(sum);
 
     // 割合:ドーナツ
@@ -179,6 +216,7 @@ main{padding:4px 12px 40px}
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); }
       const idt = liff.getIDToken();
       if (!idt) throw new Error('no token');
+      IDT = idt;
       return fetch(API + '?json=1&act=charts&idt=' + encodeURIComponent(idt)).then(r => r.json());
     }).then(d => {
       if (!d || d.error || !d.cats) return fail();
