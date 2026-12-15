@@ -91,10 +91,12 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
         document.body.appendChild(gd);
       }
     }
+    if (window.tomoArrive) window.tomoArrive(d.count, d.month);
   }).catch(fail);
 }
 </script>
 <script src="guide.js"></script>
+<script src="arrive.js"></script>
 <script src="bgm.js"></script>
 </body>
 </html>
