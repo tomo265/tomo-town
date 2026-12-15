@@ -49,6 +49,23 @@
     function (q) { return { r: 20 * Math.sin(q * Math.PI * 8) * (1 - q) }; },        // ぶるぶるっ
     function (q) { return { k: Math.cos(q * Math.PI * 2) }; },                       // くるっと裏返る
   ];
+  // ときどき、だれかがまばたきする
+  var blinkOn = false;
+  function blink() {
+    if (blinkOn) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    blinkOn = true;
+    var one = function () {
+      var eyes = document.querySelectorAll('#town .ey');
+      if (eyes.length) {
+        var e = eyes[Math.floor(Math.random() * eyes.length)];
+        e.setAttribute('transform', 'translate(0 80) scale(1 0.12) translate(0 -80)');
+        setTimeout(function () { e.removeAttribute('transform'); }, 150);
+      }
+      setTimeout(one, 500 + Math.random() * 1200);
+    };
+    setTimeout(one, 800);
+  }
   var idleOn = false;
   function idle(els) {
     if (idleOn) return;
@@ -101,6 +118,7 @@
       a.style.animationDirection = r > 0.5 ? 'alternate-reverse' : 'alternate';
     });
     idle(els);
+    blink();
     var seen = 0;
     try {
       var k = 'tomo_seen_' + month;
