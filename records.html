@@ -112,8 +112,9 @@ main{padding:4px 0 40px}
   const mask = document.getElementById('mask'), sheet = document.getElementById('sheet'), grid = document.getElementById('grid');
   const closeSheet = () => { mask.classList.remove('on'); sheet.classList.remove('on'); current = null; };
   mask.addEventListener('click', closeSheet);
-  const openSheet = (r, row, chip) => {
-    current = { r, row, chip };
+  const OPEN = q.get('open');
+  const openSheet = (r, row, chip, opened) => {
+    current = { r, row, chip, opened: !!opened };
     document.getElementById('sTitle').textContent = (r.store || '(お店なし)') + '　' + yen(r.amount);
     grid.innerHTML = '';
     cats.forEach(c => {
@@ -150,6 +151,8 @@ main{padding:4px 0 40px}
       same.forEach(x => { x.r.k = res.k; });
       delete byKey[oldKey]; byKey[res.k] = same;
       toast(res.msg);
+      // トークのラベルから開いたときは、選んだらトークに戻る
+      if (OPEN && cur.opened) setTimeout(() => { try { liff.closeWindow(); } catch (e) {} }, 900);
     }).catch(() => { same.forEach(x => { x.r.cat = old; paint(x.chip, old); }); toast('変えられませんでした。もう一度お試しください。'); });
   };
   document.getElementById('del').addEventListener('click', () => {
@@ -250,6 +253,12 @@ main{padding:4px 0 40px}
     if (!d || d.error || !Array.isArray(d.rows)) return fail();
     show(d);
     try { localStorage.setItem(LS, JSON.stringify(d)); } catch (e) {}
+    // トークのカードで押した行:その行まで動かして、横に15項目を出しておく
+    const hit = OPEN && byKey[OPEN] && byKey[OPEN][0];
+    if (hit) {
+      hit.row.scrollIntoView({ block: 'center' });
+      setTimeout(() => openSheet(hit.r, hit.row, hit.chip, true), 250);
+    }
   }).catch(() => { list.style.pointerEvents = ''; fail(); });
 }
 </script>
