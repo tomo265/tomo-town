@@ -141,6 +141,23 @@ main{padding:4px 0 40px}
     }).catch(() => toast('削除できませんでした。もう一度お試しください。'));
   });
 
+  // 速く見せる:前回の記録をすぐ出し(押せるのは新しい記録が届いてから)、届いたら差し替える
+  const LS = 'tomo_records_v1';
+  let shown = '';
+  const show = d => {
+    const s = JSON.stringify(d);
+    if (s === shown) return;
+    shown = s;
+    cats = d.cats.map(x => x.name);
+    d.cats.forEach(x => { color[x.name] = x.color; });
+    Object.keys(byKey).forEach(k => { delete byKey[k]; });
+    render(d);
+  };
+  try {
+    const s = localStorage.getItem(LS); const d0 = s && JSON.parse(s);
+    if (d0 && Array.isArray(d0.rows)) { list.style.pointerEvents = 'none'; show(Object.assign({}, d0, { latest: [] })); }
+  } catch (e) {}
+
   // LINEのIDトークンで本人を確かめてから、記録を読み込む
   new Promise((ok, ng) => {
     const sc = document.createElement('script');
@@ -153,11 +170,11 @@ main{padding:4px 0 40px}
     if (!idt) throw new Error('no token');
     return call({ act: 'list' });
   }).then(d => {
-    if (!d || d.error || !Array.isArray(d.rows)) return fail();
-    cats = d.cats.map(x => x.name);
-    d.cats.forEach(x => { color[x.name] = x.color; });
-    render(d);
-  }).catch(() => fail());
+    list.style.pointerEvents = '';
+    if (!d || d.error || !Array.isArray(d.rows)) return shown ? null : fail();
+    show(d);
+    try { localStorage.setItem(LS, JSON.stringify(d)); } catch (e) {}
+  }).catch(() => { list.style.pointerEvents = ''; if (!shown) fail(); });
 }
 </script>
 </body>

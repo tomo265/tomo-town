@@ -89,7 +89,7 @@ main{padding:4px 12px 40px}
         const v = Math.max(0, Math.round(Number(inp.value) || 0));
         btn.disabled = true;
         fetch(API + '?json=1&act=income&v=' + v + '&idt=' + encodeURIComponent(IDT)).then(r => r.json()).then(r => {
-          if (r && r.ok) { d.income = r.income || null; const cur = document.querySelector('.tabs button.on'); render(d); if (cur) cur.click(); } else btn.disabled = false;
+          if (r && r.ok) { d.income = r.income || null; shown = ''; show(d); } else btn.disabled = false;
         }).catch(() => { btn.disabled = false; });
       });
       box.appendChild(f);
@@ -206,6 +206,22 @@ main{padding:4px 12px 40px}
   }));
 
   window.tomoChartsRender = render;
+
+  // 速く見せる:前回の数字をすぐ出し、新しい数字が届いたら差し替える(スマホの中だけに覚える)
+  const LS = 'tomo_charts_v1';
+  let shown = '';
+  const show = d => {
+    const s = JSON.stringify(d);
+    if (s === shown) return;
+    const cur = document.querySelector('.tabs button.on');
+    render(d);
+    shown = s;
+    if (cur) cur.click();
+    try { localStorage.setItem(LS, s); } catch (e) {}
+  };
+  if (q.get('mock') === null) {
+    try { const s = localStorage.getItem(LS); const d0 = s && JSON.parse(s); if (d0 && d0.cats) show(d0); } catch (e) {}
+  }
   if (q.get('mock') === null) {
     new Promise((ok, ng) => {
       const sc = document.createElement('script');
@@ -219,9 +235,9 @@ main{padding:4px 12px 40px}
       IDT = idt;
       return fetch(API + '?json=1&act=charts&idt=' + encodeURIComponent(idt)).then(r => r.json());
     }).then(d => {
-      if (!d || d.error || !d.cats) return fail();
-      render(d);
-    }).catch(() => fail());
+      if (!d || d.error || !d.cats) return shown ? null : fail();
+      show(d);
+    }).catch(() => { if (!shown) fail(); });
   }
 }
 </script>

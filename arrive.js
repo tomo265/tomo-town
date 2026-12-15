@@ -31,6 +31,65 @@
     { d: 1700, f: function (p, T) { // くるくる回りながら落ちてくる
       var e = out(p); return [T[0], -180 + (T[1] + 180) * e, 720 * (1 - e)]; } },
   ];
+  // ツリーにぶら下がっている仲間の、ふだんの動き(一匹ずつちがう)。ひもの付け根(100,30)を支点にする
+  var IDLE = [
+    function (t, p) { return { r: 11 * Math.sin(t * 1.6 + p) }; },                                   // 大きくゆらゆら
+    function (t, p) { return { r: 4 * Math.sin(t * 1.2 + p), k: Math.cos(t * 1.4 + p) }; },          // ひもの先でくるくる回る
+    function (t, p) { return { r: 3 * Math.sin(t * 1.1 + p), dy: 10 * Math.sin(t * 2.4 + p) }; },    // ぴょこぴょこ(ひもが伸び縮み)
+    function (t, p) { return { r: 9 * Math.sin(t * 2.2 + p) * Math.sin(t * 0.5 + p) }; },            // ゆれたり、止まったり
+    function (t, p) { return { r: 6 * Math.sin(t * 1.3 + p), dx: 7 * Math.sin(t * 2.6 + p) }; },     // 8の字
+    function (t, p) { var b = Math.sin(t * 3 + p); return { r: 5 * Math.sin(t * 1.5 + p), sx: 1 - 0.05 * b, sy: 1 + 0.08 * b }; }, // 息をするみたいにふくらむ
+    function (t, p) { var c = (t * 0.35 + p) % 3; return { r: c < 0.6 ? 16 * Math.sin(c / 0.6 * Math.PI * 4) * (1 - c / 0.6) : 3 * Math.sin(t * 1.5 + p) }; }, // ときどき、ぶるぶる
+    function (t, p) { return { r: 9 * Math.sin(t * 0.9 + p) + 3 * Math.sin(t * 3.3 + p) }; },        // ゆっくり大きく、ときどきぴくっ
+  ];
+  // ときどき、だれか一匹が小技をする
+  var TRICKS = [
+    function (q) { return { r: 360 * ease(q) }; },                                  // ひもを軸にぐるっと一回転
+    function (q) { return { dy: -46 * Math.sin(q * Math.PI) }; },                    // ぴょーんと跳ねる
+    function (q) { return { r: 20 * Math.sin(q * Math.PI * 8) * (1 - q) }; },        // ぶるぶるっ
+    function (q) { return { k: Math.cos(q * Math.PI * 2) }; },                       // くるっと裏返る
+  ];
+  var idleOn = false;
+  function idle(els) {
+    if (idleOn) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var list = [];
+    els.forEach(function (g, i) {
+      var a = g.querySelector('.sw'), line = g.querySelector('line');
+      if (!a || !line) return;
+      a.style.animation = 'none';
+      a.style.transformOrigin = '0 0';
+      a.style.transformBox = 'view-box';
+      var r = Math.sin((Number(g.dataset.i) + 1) * 78.233) * 43758.5453; r = r - Math.floor(r);
+      list.push({ a: a, line: line, m: IDLE[(Number(g.dataset.i) * 5 + 3) % IDLE.length], p: r * 6.28, sp: 0.8 + r * 0.5, trick: null });
+    });
+    if (!list.length) return;
+    idleOn = true;
+    var next = performance.now() + 2500;
+    var step = function (now) {
+      var t = now / 1000;
+      if (now > next) {
+        var who = list[Math.floor(Math.random() * list.length)];
+        if (!who.trick) who.trick = { f: TRICKS[Math.floor(Math.random() * TRICKS.length)], t0: now, d: 1100 };
+        next = now + 2200 + Math.random() * 3300;
+      }
+      list.forEach(function (o) {
+        var v = o.m(t * o.sp, o.p);
+        if (o.trick) {
+          var q = (now - o.trick.t0) / o.trick.d;
+          if (q >= 1) o.trick = null;
+          else { var w = o.trick.f(q); for (var key in w) v[key] = key === 'k' ? w[key] : (v[key] || 0) + w[key]; }
+        }
+        var dx = v.dx || 0, dy = v.dy || 0, k = v.k === undefined ? 1 : v.k;
+        o.a.setAttribute('transform', 'translate(' + dx.toFixed(1) + ' ' + dy.toFixed(1) + ') rotate(' + (v.r || 0).toFixed(1) + ' 100 30) translate(100 30) scale(' +
+          (k * (v.sx || 1)).toFixed(3) + ' ' + (v.sy || 1).toFixed(3) + ') translate(-100 -30)');
+        o.line.setAttribute('x1', (100 + dx).toFixed(1));
+        o.line.setAttribute('y1', (30 + dy).toFixed(1));
+      });
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   window.tomoArrive = function (count, month) {
     var els = Array.prototype.slice.call(document.querySelectorAll('#town .f'));
     // 並んでいる仲間のゆれ方を一匹ずつ変える(速さ・向き・始まり)
@@ -41,6 +100,7 @@
       a.style.animationDuration = (2 + r * 2.6).toFixed(2) + 's';
       a.style.animationDirection = r > 0.5 ? 'alternate-reverse' : 'alternate';
     });
+    idle(els);
     var seen = 0;
     try {
       var k = 'tomo_seen_' + month;
