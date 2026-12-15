@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>TOMOの相棒</title>
+<style>
+:root{--ink:#134E4A;--sub:#5B7F7C;--line:#E3EEED;--bg:#F4FAFA;--teal:#0ABAB5;--mint:#E8F7F4}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+header{padding:14px 16px 4px}
+header h1{margin:0;font-size:19px}
+main{padding:0 12px 110px}
+.card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
+.hero{display:flex;flex-direction:column;align-items:center}
+.hero svg{width:150px;height:150px}
+.hero svg .bob{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+label{display:block;font-size:13px;color:var(--sub);margin-bottom:6px;font-weight:600}
+input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line);border-radius:12px;color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.grid button{border:2px solid transparent;background:var(--mint);border-radius:14px;padding:4px;aspect-ratio:1;cursor:pointer;transition:transform .12s}
+.grid button:active{transform:scale(.92)}
+.grid button.on{border-color:var(--teal);background:#fff}
+.grid svg{width:100%;height:100%;display:block}
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 30%)}
+.bar button{width:100%;border:0;background:var(--teal);color:#fff;border-radius:999px;padding:14px;font:700 16px inherit;cursor:pointer}
+.bar button:disabled{opacity:.6}
+.msg{padding:40px 24px;text-align:center;line-height:1.8}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+<header><h1>相棒</h1></header>
+<main id="main"><div class="msg">読み込んでいます…</div></main>
+<div id="toast"></div>
+<svg width="0" height="0" style="position:absolute"><defs><g id="tb"><line x1="62" y1="112" x2="44" y2="134" stroke="currentColor" stroke-width="12" stroke-linecap="round"></line><line x1="138" y1="112" x2="156" y2="134" stroke="currentColor" stroke-width="12" stroke-linecap="round"></line><path d="M60 30 H140 V170 L130 180 L120 170 L110 180 L100 170 L90 180 L80 170 L70 180 L60 170 Z" fill="currentColor" stroke="currentColor" stroke-width="8" stroke-linejoin="round"></path></g></defs></svg>
+<script src="faces.js?v=20261215d"></script>
+<script>
+{
+  const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
+  const q = new URLSearchParams(location.search);
+  const ENV = q.get('env');
+  const LIFF_ID = ENV === 'review' ? '2013183942-Fgqfs0u3' : ENV === 'dev' ? '2013183941-EjFmxUxr' : '2013183943-3f6pJHzI';
+  const main = document.getElementById('main');
+  const F = window.TOMO_FACES || [];
+  const toastEl = document.getElementById('toast');
+  let tt;
+  const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2200); };
+  const fail = t => { main.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。TOMOのトークから開いてください。'; main.appendChild(d); };
+  const tomo = (color, n, cls, vb) => '<svg viewBox="' + (vb || '30 -5 140 195') + '"><g' + (cls ? ' class="' + cls + '"' : '') + ' style="color:' + color + '"><use href="#tb"></use>' + (F[n] || '') + '</g></svg>';
+  let idt = '';
+
+  const render = p => {
+    let face = p.face;
+    main.innerHTML = '';
+    const hero = document.createElement('div'); hero.className = 'card hero';
+    hero.innerHTML = tomo(p.color, face, 'bob');
+    const nameBox = document.createElement('div'); nameBox.className = 'card';
+    nameBox.innerHTML = '<label for="nm">名前</label><input id="nm" maxlength="10" autocomplete="off">';
+    const inp = nameBox.querySelector('input'); inp.value = p.name || '';
+    const faceBox = document.createElement('div'); faceBox.className = 'card';
+    faceBox.innerHTML = '<label>顔</label><div class="grid"></div>';
+    const grid = faceBox.querySelector('.grid');
+    F.forEach((_, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.innerHTML = tomo(p.color, i, '', '50 40 100 100');
+      if (i === face) b.className = 'on';
+      b.addEventListener('click', () => {
+        face = i;
+        grid.querySelectorAll('button.on').forEach(x => x.classList.remove('on'));
+        b.classList.add('on');
+        hero.innerHTML = tomo(p.color, face, 'bob');
+      });
+      grid.appendChild(b);
+    });
+    main.append(hero, nameBox, faceBox);
+    const bar = document.createElement('div'); bar.className = 'bar';
+    bar.innerHTML = '<button type="button">保存</button>';
+    const save = bar.querySelector('button');
+    save.addEventListener('click', () => {
+      save.disabled = true;
+      fetch(API + '?json=1&act=psave&idt=' + encodeURIComponent(idt) + '&n=' + encodeURIComponent(inp.value) + '&f=' + face)
+        .then(r => r.json()).then(r => { if (!r || !r.ok) throw new Error(); toast('保存しました'); })
+        .catch(() => toast('保存できませんでした。もう一度お試しください。'))
+        .then(() => { save.disabled = false; });
+    });
+    document.body.appendChild(bar);
+  };
+  window.tomoPartnerRender = render;
+
+  if (q.get('mock') === null) {
+    new Promise((ok, ng) => {
+      const sc = document.createElement('script');
+      sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+      sc.onload = ok; sc.onerror = ng;
+      document.head.appendChild(sc);
+    }).then(() => liff.init({ liffId: LIFF_ID })).then(() => {
+      if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); }
+      idt = liff.getIDToken();
+      if (!idt) throw new Error('no token');
+      return fetch(API + '?json=1&act=partner&idt=' + encodeURIComponent(idt)).then(r => r.json());
+    }).then(d => {
+      if (!d || d.error) return fail();
+      if (d.none) return fail('相棒は、レシートを1枚送ると生まれるよ。');
+      render(d);
+    }).catch(() => fail());
+  }
+}
+</script>
+</body>
+</html>
