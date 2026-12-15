@@ -37,9 +37,11 @@ main{padding:4px 0 40px}
 .busy{margin:16px;text-align:center;color:var(--sub);font-size:14px}
 .note{margin:8px 16px 0;font-size:13px;color:var(--sub);line-height:1.6}
 /* 項目を選ぶシート */
-#mask{position:fixed;inset:0;background:rgba(19,78,74,.18);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#mask{position:fixed;inset:0;background:rgba(19,78,74,.32);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+.row.lift{position:relative;z-index:11;background:#fff;border-radius:14px;box-shadow:0 4px 16px rgba(19,78,74,.25)}
+body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none}
 #mask.on{opacity:1;pointer-events:auto}
-#sheet{position:fixed;z-index:11;width:min(340px,calc(100vw - 24px));background:#fff;border-radius:16px;padding:12px;box-shadow:0 8px 28px rgba(19,78,74,.28);opacity:0;transform:scale(.85);transform-origin:right center;transition:opacity .15s, transform .15s ease-out;pointer-events:none;max-height:calc(100vh - 24px);overflow:auto}
+#sheet{position:fixed;z-index:12;width:min(340px,calc(100vw - 24px));background:#fff;border-radius:16px;padding:12px;box-shadow:0 8px 28px rgba(19,78,74,.28);opacity:0;transform:scale(.85);transform-origin:right center;transition:opacity .15s, transform .15s ease-out;pointer-events:none;max-height:calc(100vh - 24px);overflow:auto}
 #sheet.on{opacity:1;transform:none;pointer-events:auto}
 #sheet h2{margin:0 0 8px;font-size:13px;color:var(--sub);font-weight:600;display:flex;gap:10px}
 #sheet h2 .s{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -112,9 +114,12 @@ main{padding:4px 0 40px}
 
   // 項目を選ぶ吹き出し:押したボタンのすぐそばに出す(伊東さん「横にパッと」)
   const mask = document.getElementById('mask'), sheet = document.getElementById('sheet'), grid = document.getElementById('grid');
-  const closeSheet = () => { mask.classList.remove('on'); sheet.classList.remove('on'); current = null; };
-  mask.addEventListener('click', closeSheet);
+  const closeSheet = () => { mask.classList.remove('on'); sheet.classList.remove('on'); if (current && current.row) current.row.classList.remove('lift'); current = null; };
   const OPEN = q.get('open');
+  // トークのラベルから開いたとき:一覧は出さず、すぐ15項目だけを出す
+  const ONLY = !!OPEN && !q.get('up');
+  if (ONLY) document.body.classList.add('only');
+  mask.addEventListener('click', () => { if (ONLY) { try { liff.closeWindow(); } catch (e) {} return; } closeSheet(); });
   const openSheet = (r, row, chip, opened) => {
     current = { r, row, chip, opened: !!opened };
     // お店の名前が長くても、金額は切らずに出す
@@ -131,9 +136,17 @@ main{padding:4px 0 40px}
       grid.appendChild(b);
     });
     // 位置:押したボタンのすぐ下(入らなければすぐ上)に、ボタンの右端にそろえて出す。押した行は隠さない
-    const b = chip.getBoundingClientRect(), W = innerWidth, H = innerHeight, M = 12;
+    const W = innerWidth, H = innerHeight, M = 12;
     sheet.style.left = '0px'; sheet.style.top = '0px'; sheet.style.maxHeight = '';
     const w = sheet.offsetWidth, h = sheet.offsetHeight;
+    if (!row) {
+      const cx = Math.max(M, (W - w) / 2), cy = Math.max(M, (H - h) / 2);
+      sheet.style.maxHeight = (H - M * 2) + 'px'; sheet.style.left = cx + 'px'; sheet.style.top = cy + 'px'; sheet.style.transformOrigin = 'center';
+      mask.classList.add('on'); sheet.classList.add('on');
+      return;
+    }
+    row.classList.add('lift');
+    const b = chip.getBoundingClientRect();
     const x = Math.max(M, Math.min(W - w - M, b.right - w));
     // 下と上の広いほうに出す。入りきらなければ吹き出しの中でスクロールする(押したボタンは隠さない)
     const below = H - b.bottom - 6 - M, above = b.top - 6 - M;
@@ -148,28 +161,29 @@ main{padding:4px 0 40px}
   // 選んだらすぐ見た目を変え、裏で保存する。失敗したら元に戻す
   const choose = c => {
     const cur = current; closeSheet();
-    if (!cur || c === cur.r.cat) return;
+    if (!cur || c === cur.r.cat) { if (ONLY && cur) { try { liff.closeWindow(); } catch (e) {} } return; }
     const old = cur.r.cat, oldKey = cur.r.k, same = byKey[oldKey] || [cur];
     same.forEach(x => { x.r.cat = c; paint(x.chip, c); });
     cur.chip.classList.remove('flash'); void cur.chip.offsetWidth; cur.chip.classList.add('flash');
-    call({ act: 'set', k: oldKey, c: cats.indexOf(c) }).then(res => {
+    readyP.then(() => call({ act: 'set', k: oldKey, c: cats.indexOf(c) })).then(res => {
       if (!res || !res.ok) throw new Error();
       same.forEach(x => { x.r.k = res.k; });
       delete byKey[oldKey]; byKey[res.k] = same;
       toast(res.msg);
       // トークのラベルから開いたときは、選んだらトークに戻る
       if (OPEN && cur.opened) setTimeout(() => { try { liff.closeWindow(); } catch (e) {} }, 900);
-    }).catch(() => { same.forEach(x => { x.r.cat = old; paint(x.chip, old); }); toast('変えられませんでした。もう一度お試しください。'); });
+    }).catch(() => { same.forEach(x => { x.r.cat = old; paint(x.chip, old); }); toast('変えられませんでした。もう一度お試しください。'); if (ONLY) setTimeout(() => openSheet(cur.r, null, cur.chip, true), 300); });
   };
   document.getElementById('del').addEventListener('click', () => {
     const cur = current; if (!cur) return;
     if (!confirm('「' + (cur.r.store || '(お店なし)') + '　' + yen(cur.r.amount) + '」を削除しますか？')) return;
     closeSheet();
-    call({ act: 'del', k: cur.r.k }).then(res => {
+    readyP.then(() => call({ act: 'del', k: cur.r.k })).then(res => {
       if (!res || !res.ok) throw new Error();
-      (byKey[cur.r.k] || [cur]).forEach(x => { x.row.classList.add('gone'); setTimeout(() => x.row.remove(), 260); });
+      (byKey[cur.r.k] || [cur]).forEach(x => { if (!x.row) return; x.row.classList.add('gone'); setTimeout(() => x.row.remove(), 260); });
       toast('削除しました。');
-    }).catch(() => toast('削除できませんでした。もう一度お試しください。'));
+      if (ONLY) setTimeout(() => { try { liff.closeWindow(); } catch (e) {} }, 900);
+    }).catch(() => { toast('削除できませんでした。もう一度お試しください。'); if (ONLY) setTimeout(() => openSheet(cur.r, null, cur.chip, true), 300); });
   });
 
   // 速く見せる:前回の記録をすぐ出し(押せるのは新しい記録が届いてから)、届いたら差し替える
@@ -186,8 +200,26 @@ main{padding:4px 0 40px}
   };
   try {
     const s = localStorage.getItem(LS); const d0 = s && JSON.parse(s);
-    if (d0 && Array.isArray(d0.rows)) { list.style.pointerEvents = 'none'; show(Object.assign({}, d0, { latest: [] })); }
+    if (ONLY) { if (d0 && Array.isArray(d0.cats)) d0.cats.forEach(x => { color[x.name] = x.color; }), cats = d0.cats.map(x => x.name); }
+    else if (d0 && Array.isArray(d0.rows)) { list.style.pointerEvents = 'none'; show(Object.assign({}, d0, { latest: [] })); }
   } catch (e) {}
+  // トークのラベルから開いたとき:リンクにお店の名前があれば、記録が届くのを待たずに出す
+  const FALLBACK = ['住宅','水道・光熱費','通信費','保険','税・社会保障','食費','日用品','衣服・美容','健康・医療','交通費','自動車','趣味・娯楽','交際費','教養・教育','その他'];
+  const FB_COLOR = ['hsl(23 55% 62%)','hsl(199 55% 62%)','hsl(245 55% 68%)','hsl(222 55% 64%)','hsl(268 45% 66%)','hsl(46 75% 58%)','hsl(92 45% 56%)','hsl(337 60% 70%)','hsl(115 40% 58%)','hsl(138 45% 54%)','hsl(0 60% 66%)','hsl(291 40% 66%)','hsl(314 50% 68%)','hsl(69 50% 52%)','hsl(30 10% 64%)'];
+  let onlyShown = false;
+  const openOnly = r => {
+    if (!cats.length) { cats = FALLBACK.slice(); FALLBACK.forEach((c, i) => { color[c] = FB_COLOR[i]; }); }
+    list.innerHTML = '';
+    const chip = document.createElement('button');
+    byKey[r.k] = [{ r, row: null, chip }];
+    onlyShown = true;
+    openSheet(r, null, chip, true);
+  };
+  if (ONLY && q.get('s') !== null) {
+    const p = OPEN.split('|');
+    let cat = p[2] || 'その他'; try { cat = decodeURIComponent(cat); } catch (e) {}
+    openOnly({ k: OPEN, store: q.get('s'), amount: Number(p[1]) || 0, cat: cat });
+  }
 
   // 写真を選ぶ画面:選んだ写真を1枚ずつ縮めて送り、読み取った分をその場で並べる(カード明細は記録済みの行も)
   let ready;
@@ -252,10 +284,18 @@ main{padding:4px 0 40px}
     idt = liff.getIDToken();
     if (!idt) throw new Error('no token');
     ready();
-    return call({ act: 'list' });
+    return onlyShown ? null : call({ act: 'list' });
   }).then(d => {
     list.style.pointerEvents = '';
     // 新しい記録を読めなかったら、古い画面は消して知らせる(古い画面のまま押しても変えられないため)
+    if (ONLY) {
+      if (onlyShown) return;
+      // 古いカード(お店の名前がリンクにない)は、届いた記録から探して出す
+      if (!d || d.error || !Array.isArray(d.rows)) return fail();
+      cats = d.cats.map(x => x.name); d.cats.forEach(x => { color[x.name] = x.color; });
+      const r = d.rows.concat(d.latest || []).filter(x => x.k === OPEN)[0];
+      return r ? openOnly(r) : fail('この記録は見つかりませんでした。消されたか、項目が変わっているかもしれません。');
+    }
     if (!d || d.error || !Array.isArray(d.rows)) return fail();
     show(d);
     try { localStorage.setItem(LS, JSON.stringify(d)); } catch (e) {}
@@ -265,7 +305,7 @@ main{padding:4px 0 40px}
       hit.row.scrollIntoView({ block: 'center' });
       setTimeout(() => openSheet(hit.r, hit.row, hit.chip, true), 250);
     }
-  }).catch(() => { list.style.pointerEvents = ''; fail(); });
+  }).catch(() => { list.style.pointerEvents = ''; if (ONLY && onlyShown) { closeSheet(); } fail(); });
 }
 </script>
 </body>
