@@ -54,6 +54,29 @@ main{padding:4px 12px 40px}
 .incf input{flex:1;min-width:0;font:16px inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
 .incf button{border:0;background:var(--teal);color:#fff;border-radius:999px;padding:8px 16px;font:600 14px inherit;cursor:pointer}
 .tabs.t2{margin-top:8px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .w{font-size:11px;color:var(--sub);text-align:center;padding:2px 0}
+.cal .w.su{color:#D46A6A}.cal .w.sa{color:#5B86C9}
+.cal .c{border-radius:10px;min-height:52px;padding:4px 2px;text-align:center;font-size:12px;background:#F4FAFA;border:2px solid transparent}
+.cal .c .dn{font-size:11px;color:var(--sub)}
+.cal .c .am{font-size:11px;font-weight:700;margin-top:4px;color:var(--ink)}
+.cal .c.has{cursor:pointer}
+.cal .c.today{border-color:var(--ink)}
+.cal .c.sel{outline:3px solid var(--teal);outline-offset:-1px}
+.cal .c.e{background:none}
+.dayl{margin-top:12px}
+.dayl h3{margin:0 0 4px;font-size:15px}
+.dayl .r{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.dayl .r .s{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop{padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
+.shop:first-child{border-top:0}
+.shop .top{display:flex;align-items:center;gap:8px;font-size:15px}
+.shop .rk{flex:none;width:22px;color:var(--sub);font-size:13px}
+.shop .n{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shop .cnt{flex:none;font-size:12px;color:var(--sub)}
+.shop .v{flex:none;font-weight:600}
+.shop .bw{margin:4px 0 0 30px}
+.shop .bar{height:8px;background:#9FDCD8;min-width:2px}
 .mrow{padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
 .mrow:first-child{border-top:0}
 .mrow:active{background:var(--mint)}
@@ -71,7 +94,7 @@ main{padding:4px 12px 40px}
 <header>
   <div class="hrow"><svg viewBox="52 34 76 114" aria-hidden="true"><path d="M60 40 H120 V132 L110 142 L100 132 L90 142 L80 132 L70 142 L60 132 Z" fill="#0ABAB5" stroke="#0ABAB5" stroke-width="6" stroke-linejoin="round"/><circle cx="78" cy="78" r="5" fill="#fff"/><circle cx="102" cy="78" r="5" fill="#fff"/><path d="M76 94 Q90 108 104 94" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg><h1 id="ttl">TOMOのグラフ</h1></div>
   <div class="tabs"><button type="button" class="on" data-v="ratio">割合</button><button type="button" data-v="trend">推移</button><button type="button" data-v="cmp">先月と比べる</button></div>
-  <div class="tabs t2"><button type="button" data-v="months">月ごと</button></div>
+  <div class="tabs t2"><button type="button" data-v="cal">カレンダー</button><button type="button" data-v="shop">お店</button><button type="button" data-v="months">月ごと</button></div>
 </header>
 <main id="main"><div class="msg">読み込んでいます…</div></main>
 <script>
@@ -244,6 +267,83 @@ main{padding:4px 12px 40px}
       keys.forEach(k => cc.appendChild(cmpRow(k, d.now[k] || 0, d.prev[k] || 0, color[k] || '#ccc', mx)));
     }
     main.appendChild(cmp);
+
+    // カレンダー:今月の日ごとの金額を色の濃さで。日付を押すとその日の明細(2026-12-16)
+    const list = d.list || [];
+    const calv = h('<div class="view" data-v="cal"><div class="card"></div></div>');
+    const calc = calv.firstElementChild;
+    main.appendChild(calv);
+    {
+      const now = new Date(), Y = Number((list[0] && list[0].t.slice(0, 4)) || now.getFullYear()), M = d.month;
+      const byDay = {};
+      list.forEach(x => { const dd = Number(x.t.slice(8, 10)); (byDay[dd] = byDay[dd] || []).push(x); });
+      const sum = k => (byDay[k] || []).reduce((s, x) => s + x.a, 0);
+      const days = new Date(Y, M, 0).getDate(), first = new Date(Y, M - 1, 1).getDay();
+      const mxd = Math.max(1, ...Array.from({ length: days }, (_, i) => sum(i + 1)));
+      const grid = h('<div class="cal"></div>');
+      '日月火水木金土'.split('').forEach((w, i) => { const e = h('<div class="w"></div>'); e.textContent = w; if (i === 0) e.classList.add('su'); if (i === 6) e.classList.add('sa'); grid.appendChild(e); });
+      for (let i = 0; i < first; i++) grid.appendChild(h('<div class="c e"></div>'));
+      const dayl = h('<div class="dayl"></div>');
+      const WD = '日月火水木金土';
+      const showDay = (k, cell) => {
+        grid.querySelectorAll('.sel').forEach(x => x.classList.remove('sel')); cell.classList.add('sel');
+        dayl.innerHTML = '';
+        const t = h('<h3></h3>'); t.textContent = M + '月' + k + '日(' + WD[new Date(Y, M - 1, k).getDay()] + ')  ' + yen(sum(k)); dayl.appendChild(t);
+        byDay[k].forEach(x => {
+          const r = h('<div class="r"><span class="dot"></span><span class="s"></span><span class="a"></span></div>');
+          r.querySelector('.dot').style.background = color[x.c] || '#ccc';
+          r.querySelector('.s').textContent = (x.s || '(お店なし)'); r.querySelector('.a').textContent = yen(x.a);
+          dayl.appendChild(r);
+        });
+      };
+      for (let k = 1; k <= days; k++) {
+        const v = sum(k), cell = h('<div class="c"><div class="dn"></div><div class="am"></div></div>');
+        cell.querySelector('.dn').textContent = k;
+        if (v > 0) {
+          cell.querySelector('.am').textContent = man(v);
+          cell.style.background = 'rgba(10,186,181,' + (0.12 + 0.55 * v / mxd).toFixed(2) + ')';
+          cell.classList.add('has');
+          cell.addEventListener('click', () => showDay(k, cell));
+        }
+        if (k === d.day) cell.classList.add('today');
+        grid.appendChild(cell);
+      }
+      calc.appendChild(grid);
+      if (list.length) calc.appendChild(h('<div class="note">日付を押すとその日の明細が見られます</div>'));
+      else calc.appendChild(h('<div class="msg">まだ今月の記録がありません。</div>'));
+      calc.appendChild(dayl);
+    }
+
+    // お店:今月お金を使ったお店を多い順に。押すとそのお店の明細(2026-12-16)
+    const shv = h('<div class="view" data-v="shop"><div class="card"></div></div>');
+    const shc = shv.firstElementChild;
+    main.appendChild(shv);
+    {
+      const g = {};
+      list.forEach(x => { const k = (x.s || '').trim() || '(お店なし)'; (g[k] = g[k] || []).push(x); });
+      const shops = Object.keys(g).map(k => ({ k, v: g[k].reduce((s, x) => s + x.a, 0), n: g[k].length })).sort((a, b) => b.v - a.v);
+      const mxs = Math.max(1, ...shops.map(x => x.v));
+      if (!shops.length) shc.appendChild(h('<div class="msg">まだ今月の記録がありません。</div>'));
+      shops.forEach((x, i) => {
+        const row = h('<div class="shop"><div class="top"><span class="rk"></span><span class="n"></span><span class="cnt"></span><span class="v"></span></div><div class="bw"><div class="bar"></div></div></div>');
+        row.querySelector('.rk').textContent = (i + 1);
+        row.querySelector('.n').textContent = x.k;
+        row.querySelector('.cnt').textContent = x.n + '回';
+        row.querySelector('.v').textContent = yen(x.v);
+        const bar = row.querySelector('.bar'); bar.style.width = '0';
+        requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = (x.v / mxs * 100) + '%'; }));
+        bar.style.transition = 'width .6s ease-out';
+        const det = h('<div class="det"></div>');
+        g[x.k].slice().sort((a, b) => a.t < b.t ? 1 : -1).forEach(it => {
+          const r = h('<div class="r"><span class="d"></span><span class="s"></span><span class="a"></span></div>');
+          r.querySelector('.d').textContent = Number(it.t.slice(5, 7)) + '/' + Number(it.t.slice(8, 10)); r.querySelector('.s').textContent = it.c; r.querySelector('.a').textContent = yen(it.a);
+          det.appendChild(r);
+        });
+        row.addEventListener('click', () => { const open = det.style.maxHeight && det.style.maxHeight !== '0px'; det.style.maxHeight = open ? '0px' : det.scrollHeight + 'px'; });
+        shc.appendChild(row); shc.appendChild(det);
+      });
+      if (shops.length) shc.appendChild(h('<div class="note">お店を押すと明細が見られます</div>'));
+    }
 
     // 月ごと:記録のある月の一覧。押すとその月の割合と明細(2026-12-16)
     const mv = h('<div class="view" data-v="months"><div class="card"></div></div>');
