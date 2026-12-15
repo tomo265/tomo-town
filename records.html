@@ -171,10 +171,11 @@ main{padding:4px 0 40px}
     return call({ act: 'list' });
   }).then(d => {
     list.style.pointerEvents = '';
-    if (!d || d.error || !Array.isArray(d.rows)) return shown ? null : fail();
+    // 新しい記録を読めなかったら、古い画面は消して知らせる(古い画面のまま押しても変えられないため)
+    if (!d || d.error || !Array.isArray(d.rows)) return fail();
     show(d);
     try { localStorage.setItem(LS, JSON.stringify(d)); } catch (e) {}
-  }).catch(() => { list.style.pointerEvents = ''; if (!shown) fail(); });
+  }).catch(() => { list.style.pointerEvents = ''; fail(); });
 }
 </script>
 </body>
