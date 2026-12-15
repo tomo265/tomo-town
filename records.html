@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>TOMOの記録</title>
+<style>
+:root{--ink:#134E4A;--sub:#5B7F7C;--line:#E3EEED;--bg:#F4FAFA;--teal:#0ABAB5}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--teal);color:#fff;padding:14px 18px 12px}
+header h1{margin:0;font-size:18px;font-weight:700}
+header p{margin:4px 0 0;font-size:13px;opacity:.9}
+main{padding:4px 0 40px}
+.day{margin:18px 16px 6px;font-size:13px;font-weight:700;color:var(--sub)}
+.new{margin:14px 16px 6px;font-size:13px;font-weight:700;color:var(--teal)}
+.card{background:#fff;margin:0 12px;border-radius:14px;overflow:hidden;box-shadow:0 1px 3px rgba(19,78,74,.06)}
+.row{display:flex;align-items:center;gap:10px;padding:12px 14px;border-top:1px solid var(--line);transition:opacity .25s}
+.row:first-child{border-top:0}
+.row.gone{opacity:0}
+.info{flex:1;min-width:0}
+.store{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.amt{font-size:14px;color:var(--sub);margin-top:2px}
+.chip{flex:none;border:0;border-radius:999px;padding:8px 12px;font:600 13px/1 inherit;color:var(--ink);cursor:pointer;transition:transform .12s, filter .12s, background-color .3s;min-width:84px}
+.chip::after{content:" ›";opacity:.6}
+.chip:active{transform:scale(.94);filter:brightness(.9)}
+.chip.flash{animation:flash .6s}
+@keyframes flash{0%{transform:scale(1.12)}100%{transform:scale(1)}}
+.msg{padding:40px 24px;text-align:center;line-height:1.8;font-size:15px}
+/* 項目を選ぶシート */
+#mask{position:fixed;inset:0;background:rgba(19,78,74,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#mask.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:#fff;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease-out;max-height:85vh;overflow:auto}
+#sheet.on{transform:none}
+#sheet h2{margin:0 0 2px;font-size:16px}
+#sheet .sub{font-size:13px;color:var(--sub);margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.grid button{border:0;border-radius:12px;padding:13px 8px;font:600 14px/1.2 inherit;color:var(--ink);cursor:pointer;transition:transform .12s, filter .12s}
+.grid button:active{transform:scale(.95);filter:brightness(.9)}
+.grid button.cur{outline:3px solid var(--ink);outline-offset:-3px}
+.del{display:block;width:100%;margin-top:16px;border:0;background:none;color:#C2410C;font:600 14px inherit;padding:10px;cursor:pointer}
+.del:active{opacity:.6}
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;line-height:1.5;max-width:88vw;opacity:0;transition:all .25s;z-index:20;pointer-events:none}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<header><h1>TOMOの記録</h1><p>項目を押すと変えられます</p></header>
+<main id="list"><div class="msg">記録を読み込んでいます…</div></main>
+<div id="mask"></div>
+<div id="sheet"><h2 id="sTitle"></h2><div class="sub" id="sSub"></div><div class="grid" id="grid"></div><button class="del" id="del" type="button">この記録を取り消す</button></div>
+<div id="toast"></div>
+<script>
+{
+  const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
+  const q = new URLSearchParams(location.search);
+  const ENV = q.get('env');
+  const LIFF_ID = ENV === 'review' ? '2013183942-Fgqfs0u3' : ENV === 'dev' ? '2013183941-EjFmxUxr' : '2013183943-3f6pJHzI';
+  const list = document.getElementById('list');
+  const fail = t => { list.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。TOMOのトークから開いてください。'; list.appendChild(d); };
+  const yen = n => Number(n).toLocaleString('ja-JP') + '円';
+  const WD = '日月火水木金土';
+  const dayLabel = s => { const d = new Date(s + 'T00:00:00+09:00'); return (d.getMonth() + 1) + '月' + d.getDate() + '日(' + WD[d.getDay()] + ')'; };
+  let idt = '', cats = [], color = {}, current = null;
+  const byKey = {}; // 同じ記録が「いま記録した分」と日付の両方に出るので、まとめて変える
+  const toastEl = document.getElementById('toast');
+  let tt;
+  const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2800); };
+  const call = params => fetch(API + '?json=1&idt=' + encodeURIComponent(idt) + '&' + new URLSearchParams(params)).then(r => r.json());
+
+  const paint = (chip, cat) => { chip.textContent = cat; chip.style.backgroundColor = color[cat] || '#D9E4E3'; };
+  const rowEl = r => {
+    const row = document.createElement('div'); row.className = 'row';
+    const info = document.createElement('div'); info.className = 'info';
+    const st = document.createElement('div'); st.className = 'store'; st.textContent = r.store || '(お店なし)';
+    const am = document.createElement('div'); am.className = 'amt'; am.textContent = yen(r.amount);
+    info.append(st, am);
+    const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'chip';
+    paint(chip, r.cat);
+    (byKey[r.k] = byKey[r.k] || []).push({ r, row, chip });
+    chip.addEventListener('click', () => openSheet(r, row, chip));
+    row.append(info, chip);
+    return row;
+  };
+  const section = (label, cls, rows) => {
+    const h = document.createElement('div'); h.className = cls; h.textContent = label;
+    const c = document.createElement('div'); c.className = 'card';
+    rows.forEach(r => c.appendChild(rowEl(r)));
+    list.append(h, c);
+  };
+  const render = d => {
+    list.innerHTML = '';
+    if (!d.rows.length && !d.latest.length) return fail('まだ記録がありません。レシートの写真を送ってみてね。');
+    if (q.get('latest') && d.latest.length) section('いま記録した分', 'new', d.latest);
+    const byDay = {};
+    d.rows.forEach(r => { (byDay[r.date] = byDay[r.date] || []).push(r); });
+    Object.keys(byDay).sort().reverse().forEach(k => section(dayLabel(k), 'day', byDay[k]));
+  };
+
+  // 項目を選ぶシート
+  const mask = document.getElementById('mask'), sheet = document.getElementById('sheet'), grid = document.getElementById('grid');
+  const closeSheet = () => { mask.classList.remove('on'); sheet.classList.remove('on'); current = null; };
+  mask.addEventListener('click', closeSheet);
+  const openSheet = (r, row, chip) => {
+    current = { r, row, chip };
+    document.getElementById('sTitle').textContent = (r.store || '(お店なし)') + '　' + yen(r.amount);
+    document.getElementById('sSub').textContent = dayLabel(r.date) + 'の記録。新しい項目を選んでください';
+    grid.innerHTML = '';
+    cats.forEach(c => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = c;
+      b.style.backgroundColor = color[c];
+      if (c === r.cat) b.className = 'cur';
+      b.addEventListener('click', () => choose(c));
+      grid.appendChild(b);
+    });
+    mask.classList.add('on'); sheet.classList.add('on');
+  };
+  // 選んだらすぐ見た目を変え、裏で保存する。失敗したら元に戻す
+  const choose = c => {
+    const cur = current; closeSheet();
+    if (!cur || c === cur.r.cat) return;
+    const old = cur.r.cat, oldKey = cur.r.k, same = byKey[oldKey] || [cur];
+    same.forEach(x => { x.r.cat = c; paint(x.chip, c); });
+    cur.chip.classList.remove('flash'); void cur.chip.offsetWidth; cur.chip.classList.add('flash');
+    call({ act: 'set', k: oldKey, c: cats.indexOf(c) }).then(res => {
+      if (!res || !res.ok) throw new Error();
+      same.forEach(x => { x.r.k = res.k; });
+      delete byKey[oldKey]; byKey[res.k] = same;
+      toast(res.msg);
+    }).catch(() => { same.forEach(x => { x.r.cat = old; paint(x.chip, old); }); toast('変えられませんでした。もう一度お試しください。'); });
+  };
+  document.getElementById('del').addEventListener('click', () => {
+    const cur = current; if (!cur) return;
+    if (!confirm('「' + (cur.r.store || '(お店なし)') + '　' + yen(cur.r.amount) + '」を取り消しますか？')) return;
+    closeSheet();
+    call({ act: 'del', k: cur.r.k }).then(res => {
+      if (!res || !res.ok) throw new Error();
+      (byKey[cur.r.k] || [cur]).forEach(x => { x.row.classList.add('gone'); setTimeout(() => x.row.remove(), 260); });
+      toast('取り消しました。');
+    }).catch(() => toast('取り消せませんでした。もう一度お試しください。'));
+  });
+
+  // LINEのIDトークンで本人を確かめてから、記録を読み込む
+  new Promise((ok, ng) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
+    sc.onload = ok; sc.onerror = ng;
+    document.head.appendChild(sc);
+  }).then(() => liff.init({ liffId: LIFF_ID })).then(() => {
+    if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); }
+    idt = liff.getIDToken();
+    if (!idt) throw new Error('no token');
+    return call({ act: 'list' });
+  }).then(d => {
+    if (!d || d.error || !Array.isArray(d.rows)) return fail();
+    cats = d.cats.map(x => x.name);
+    d.cats.forEach(x => { color[x.name] = x.color; });
+    render(d);
+  }).catch(() => fail());
+}
+</script>
+</body>
+</html>
