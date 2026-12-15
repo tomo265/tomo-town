@@ -28,18 +28,25 @@ main{padding:4px 0 40px}
 .chip.flash{animation:flash .6s}
 @keyframes flash{0%{transform:scale(1.12)}100%{transform:scale(1)}}
 .msg{padding:40px 24px;text-align:center;line-height:1.8;font-size:15px}
+/* 写真を選んで記録する(?up=1) */
+#up{display:none;padding:18px 16px 4px}
+#up.on{display:block}
+.pick{display:block;width:100%;border:0;border-radius:16px;background:var(--teal);color:#fff;font-family:inherit;font-size:18px;font-weight:700;line-height:1;padding:20px;cursor:pointer;box-shadow:0 3px 10px rgba(10,186,181,.3);transition:transform .12s, filter .12s}
+.pick:active{transform:scale(.97);filter:brightness(.92)}
+.pick:disabled{opacity:.5}
+.busy{margin:16px;text-align:center;color:var(--sub);font-size:14px}
+.note{margin:8px 16px 0;font-size:13px;color:var(--sub);line-height:1.6}
 /* 項目を選ぶシート */
-#mask{position:fixed;inset:0;background:rgba(19,78,74,.35);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
+#mask{position:fixed;inset:0;background:rgba(19,78,74,.18);opacity:0;pointer-events:none;transition:opacity .2s;z-index:10}
 #mask.on{opacity:1;pointer-events:auto}
-#sheet{position:fixed;left:0;right:0;bottom:0;z-index:11;background:#fff;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s ease-out;max-height:85vh;overflow:auto}
-#sheet.on{transform:none}
-#sheet h2{margin:0 0 2px;font-size:16px}
-#sheet .sub{font-size:13px;color:var(--sub);margin-bottom:12px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.grid button{border:0;border-radius:12px;padding:13px 8px;font:600 14px/1.2 inherit;color:var(--ink);cursor:pointer;transition:transform .12s, filter .12s}
+#sheet{position:fixed;z-index:11;width:min(340px,calc(100vw - 24px));background:#fff;border-radius:16px;padding:12px;box-shadow:0 8px 28px rgba(19,78,74,.28);opacity:0;transform:scale(.85);transform-origin:right center;transition:opacity .15s, transform .15s ease-out;pointer-events:none;max-height:calc(100vh - 24px);overflow:auto}
+#sheet.on{opacity:1;transform:none;pointer-events:auto}
+#sheet h2{margin:0 0 8px;font-size:13px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+.grid button{border:0;border-radius:10px;padding:10px 2px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;color:var(--ink);cursor:pointer;transition:transform .12s, filter .12s}
 .grid button:active{transform:scale(.95);filter:brightness(.9)}
 .grid button.cur{outline:3px solid var(--ink);outline-offset:-3px}
-.del{display:block;width:100%;margin-top:16px;border:0;background:none;color:#C2410C;font:600 14px inherit;padding:10px;cursor:pointer}
+.del{display:block;width:100%;margin-top:8px;border:0;background:none;color:#C2410C;font:600 14px inherit;padding:10px;cursor:pointer}
 .del:active{opacity:.6}
 #toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:13px;line-height:1.5;max-width:88vw;opacity:0;transition:all .25s;z-index:20;pointer-events:none}
 #toast.on{opacity:1;transform:translate(-50%,0)}
@@ -47,9 +54,10 @@ main{padding:4px 0 40px}
 </head>
 <body>
 <header><h1>TOMOの記録</h1><p>項目を押すと変えられます</p></header>
+<div id="up"><button class="pick" id="pick" type="button">写真を選ぶ</button><input type="file" id="file" accept="image/*" multiple hidden></div>
 <main id="list"><div class="msg">記録を読み込んでいます…</div></main>
 <div id="mask"></div>
-<div id="sheet"><h2 id="sTitle"></h2><div class="sub" id="sSub"></div><div class="grid" id="grid"></div><button class="del" id="del" type="button">この記録を削除</button></div>
+<div id="sheet"><h2 id="sTitle"></h2><div class="grid" id="grid"></div><button class="del" id="del" type="button">この記録を削除</button></div>
 <div id="toast"></div>
 <script>
 {
@@ -73,7 +81,7 @@ main{padding:4px 0 40px}
   const rowEl = r => {
     const row = document.createElement('div'); row.className = 'row';
     const info = document.createElement('div'); info.className = 'info';
-    const st = document.createElement('div'); st.className = 'store'; st.textContent = r.store || '(お店なし)';
+    const st = document.createElement('div'); st.className = 'store'; st.textContent = (r.warn ? '⚠️要確認 ' : '') + (r.store || '(お店なし)');
     const am = document.createElement('div'); am.className = 'amt'; am.textContent = yen(r.amount);
     info.append(st, am);
     const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'chip';
@@ -89,7 +97,9 @@ main{padding:4px 0 40px}
     rows.forEach(r => c.appendChild(rowEl(r)));
     list.append(h, c);
   };
+  const UP = q.get('up');
   const render = d => {
+    if (UP) return; // 写真を選ぶ画面では、選んだ分だけを出す
     list.innerHTML = '';
     if (!d.rows.length && !d.latest.length) return fail('まだ記録がありません。レシートの写真を送ってみてね。');
     if (q.get('latest') && d.latest.length) section('いま記録した分', 'new', d.latest);
@@ -98,14 +108,13 @@ main{padding:4px 0 40px}
     Object.keys(byDay).sort().reverse().forEach(k => section(dayLabel(k), 'day', byDay[k]));
   };
 
-  // 項目を選ぶシート
+  // 項目を選ぶ吹き出し:押したボタンのすぐそばに出す(伊東さん「横にパッと」)
   const mask = document.getElementById('mask'), sheet = document.getElementById('sheet'), grid = document.getElementById('grid');
   const closeSheet = () => { mask.classList.remove('on'); sheet.classList.remove('on'); current = null; };
   mask.addEventListener('click', closeSheet);
   const openSheet = (r, row, chip) => {
     current = { r, row, chip };
     document.getElementById('sTitle').textContent = (r.store || '(お店なし)') + '　' + yen(r.amount);
-    document.getElementById('sSub').textContent = dayLabel(r.date) + 'の記録。新しい項目を選んでください';
     grid.innerHTML = '';
     cats.forEach(c => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = c;
@@ -114,8 +123,21 @@ main{padding:4px 0 40px}
       b.addEventListener('click', () => choose(c));
       grid.appendChild(b);
     });
+    // 位置:押したボタンのすぐ下(入らなければすぐ上)に、ボタンの右端にそろえて出す。押した行は隠さない
+    const b = chip.getBoundingClientRect(), W = innerWidth, H = innerHeight, M = 12;
+    sheet.style.left = '0px'; sheet.style.top = '0px'; sheet.style.maxHeight = '';
+    const w = sheet.offsetWidth, h = sheet.offsetHeight;
+    const x = Math.max(M, Math.min(W - w - M, b.right - w));
+    // 下と上の広いほうに出す。入りきらなければ吹き出しの中でスクロールする(押したボタンは隠さない)
+    const below = H - b.bottom - 6 - M, above = b.top - 6 - M;
+    let y;
+    if (h <= below || below >= above) { sheet.style.maxHeight = below + 'px'; y = b.bottom + 6; }
+    else { sheet.style.maxHeight = above + 'px'; y = b.top - 6 - Math.min(h, above); }
+    sheet.style.left = x + 'px'; sheet.style.top = y + 'px';
+    sheet.style.transformOrigin = (b.left + b.width / 2 - x) + 'px ' + (b.top + b.height / 2 - y) + 'px';
     mask.classList.add('on'); sheet.classList.add('on');
   };
+  addEventListener('scroll', () => { if (current) closeSheet(); }, { passive: true });
   // 選んだらすぐ見た目を変え、裏で保存する。失敗したら元に戻す
   const choose = c => {
     const cur = current; closeSheet();
@@ -158,6 +180,58 @@ main{padding:4px 0 40px}
     if (d0 && Array.isArray(d0.rows)) { list.style.pointerEvents = 'none'; show(Object.assign({}, d0, { latest: [] })); }
   } catch (e) {}
 
+  // 写真を選ぶ画面:選んだ写真を1枚ずつ縮めて送り、読み取った分をその場で並べる(カード明細は記録済みの行も)
+  let ready;
+  const readyP = new Promise(ok => { ready = ok; });
+  if (UP) {
+    document.querySelector('header h1').textContent = '写真で記録';
+    document.querySelector('header p').textContent = 'レシートやカード明細の写真を選んでね';
+    document.getElementById('up').classList.add('on');
+    list.innerHTML = '';
+    const pick = document.getElementById('pick'), file = document.getElementById('file');
+    pick.addEventListener('click', () => file.click());
+    const shrink = f => new Promise((ok, ng) => {
+      const img = new Image(), url = URL.createObjectURL(f);
+      img.onload = () => {
+        const MAX = 2400, k = Math.min(1, MAX / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        ok(c.toDataURL('image/jpeg', 0.85).split(',')[1]);
+      };
+      img.onerror = ng; img.src = url;
+    });
+    file.addEventListener('change', async () => {
+      const fs = Array.from(file.files || []); file.value = '';
+      if (!fs.length) return;
+      pick.disabled = true;
+      await readyP;
+      for (let i = 0; i < fs.length; i++) {
+        const busy = document.createElement('div'); busy.className = 'busy';
+        busy.textContent = '読み取っています…' + (fs.length > 1 ? '(' + (i + 1) + '/' + fs.length + ')' : '');
+        list.prepend(busy);
+        let res;
+        try {
+          const img = await shrink(fs[i]);
+          res = await fetch(API, { method: 'POST', body: JSON.stringify({ act: 'upload', idt: idt, img: img }) }).then(r => r.json());
+        } catch (e) { res = { ok: false, msg: 'うまく読み取れませんでした。もう一度お試しください。' }; }
+        const box = document.createElement('div');
+        if (res && res.ok && res.items && res.items.length) {
+          const h = document.createElement('div'); h.className = 'new'; h.textContent = 'いま記録した分';
+          const c = document.createElement('div'); c.className = 'card';
+          res.items.forEach(r => c.appendChild(rowEl(r)));
+          box.append(h, c);
+          (res.notes || []).forEach(t => { const n = document.createElement('div'); n.className = 'note'; n.textContent = t; box.appendChild(n); });
+        } else {
+          const m = document.createElement('div'); m.className = 'msg'; m.textContent = (res && res.msg && res.msg !== 'notfound') ? res.msg : 'このページは開けませんでした。TOMOのトークから開いてください。'; box.appendChild(m);
+        }
+        busy.replaceWith(box);
+      }
+      pick.disabled = false;
+    });
+    try { file.click(); } catch (e) {} // すぐ写真の一覧を開く(スマホによっては、ボタンを押すまで開かない)
+  }
+
   // LINEのIDトークンで本人を確かめてから、記録を読み込む
   new Promise((ok, ng) => {
     const sc = document.createElement('script');
@@ -168,6 +242,7 @@ main{padding:4px 0 40px}
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); }
     idt = liff.getIDToken();
     if (!idt) throw new Error('no token');
+    ready();
     return call({ act: 'list' });
   }).then(d => {
     list.style.pointerEvents = '';
