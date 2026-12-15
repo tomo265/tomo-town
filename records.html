@@ -49,7 +49,7 @@ main{padding:4px 0 40px}
 <header><h1>TOMOの記録</h1><p>項目を押すと変えられます</p></header>
 <main id="list"><div class="msg">記録を読み込んでいます…</div></main>
 <div id="mask"></div>
-<div id="sheet"><h2 id="sTitle"></h2><div class="sub" id="sSub"></div><div class="grid" id="grid"></div><button class="del" id="del" type="button">この記録を取り消す</button></div>
+<div id="sheet"><h2 id="sTitle"></h2><div class="sub" id="sSub"></div><div class="grid" id="grid"></div><button class="del" id="del" type="button">この記録を削除</button></div>
 <div id="toast"></div>
 <script>
 {
@@ -132,13 +132,13 @@ main{padding:4px 0 40px}
   };
   document.getElementById('del').addEventListener('click', () => {
     const cur = current; if (!cur) return;
-    if (!confirm('「' + (cur.r.store || '(お店なし)') + '　' + yen(cur.r.amount) + '」を取り消しますか？')) return;
+    if (!confirm('「' + (cur.r.store || '(お店なし)') + '　' + yen(cur.r.amount) + '」を削除しますか？')) return;
     closeSheet();
     call({ act: 'del', k: cur.r.k }).then(res => {
       if (!res || !res.ok) throw new Error();
       (byKey[cur.r.k] || [cur]).forEach(x => { x.row.classList.add('gone'); setTimeout(() => x.row.remove(), 260); });
-      toast('取り消しました。');
-    }).catch(() => toast('取り消せませんでした。もう一度お試しください。'));
+      toast('削除しました。');
+    }).catch(() => toast('削除できませんでした。もう一度お試しください。'));
   });
 
   // LINEのIDトークンで本人を確かめてから、記録を読み込む
