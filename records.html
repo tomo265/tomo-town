@@ -41,7 +41,9 @@ main{padding:4px 0 40px}
 #mask.on{opacity:1;pointer-events:auto}
 #sheet{position:fixed;z-index:11;width:min(340px,calc(100vw - 24px));background:#fff;border-radius:16px;padding:12px;box-shadow:0 8px 28px rgba(19,78,74,.28);opacity:0;transform:scale(.85);transform-origin:right center;transition:opacity .15s, transform .15s ease-out;pointer-events:none;max-height:calc(100vh - 24px);overflow:auto}
 #sheet.on{opacity:1;transform:none;pointer-events:auto}
-#sheet h2{margin:0 0 8px;font-size:13px;color:var(--sub);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet h2{margin:0 0 8px;font-size:13px;color:var(--sub);font-weight:600;display:flex;gap:10px}
+#sheet h2 .s{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#sheet h2 .a{flex:none}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .grid button{border:0;border-radius:10px;padding:10px 2px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;color:var(--ink);cursor:pointer;transition:transform .12s, filter .12s}
 .grid button:active{transform:scale(.95);filter:brightness(.9)}
@@ -115,7 +117,11 @@ main{padding:4px 0 40px}
   const OPEN = q.get('open');
   const openSheet = (r, row, chip, opened) => {
     current = { r, row, chip, opened: !!opened };
-    document.getElementById('sTitle').textContent = (r.store || '(お店なし)') + '　' + yen(r.amount);
+    // お店の名前が長くても、金額は切らずに出す
+    const tt = document.getElementById('sTitle'); tt.innerHTML = '';
+    const ts = document.createElement('span'); ts.className = 's'; ts.textContent = r.store || '(お店なし)';
+    const ta = document.createElement('span'); ta.className = 'a'; ta.textContent = yen(r.amount);
+    tt.append(ts, ta);
     grid.innerHTML = '';
     cats.forEach(c => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = c;
