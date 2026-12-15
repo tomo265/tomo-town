@@ -31,6 +31,15 @@ main{padding:4px 12px 40px}
 .leg .n{flex:1;font-size:15px}
 .leg .v{font-size:15px;font-weight:600}
 .leg .p{width:46px;text-align:right;font-size:13px;color:var(--sub)}
+.leg.tap{cursor:pointer;transition:background .15s}
+.leg.tap:active{background:var(--mint)}
+.leg .ar{flex:none;width:14px;color:var(--sub);font-size:14px;transition:transform .2s}
+.leg.open .ar{transform:rotate(90deg)}
+.det{overflow:hidden;max-height:0;transition:max-height .3s ease-out}
+.det .r{display:flex;gap:10px;padding:7px 4px 7px 22px;font-size:14px;border-top:1px dashed var(--line)}
+.det .r .d{flex:none;width:44px;color:var(--sub)}
+.det .r .s{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.det .r .a{flex:none}
 .cmp{padding:10px 0;border-top:1px solid var(--line)}
 .cmp:first-child{border-top:0}
 .cmp .top{display:flex;justify-content:space-between;font-size:15px}
@@ -131,18 +140,36 @@ main{padding:4px 12px 40px}
         const c = el('circle', { cx: 100, cy: 100, r: R, fill: 'none', stroke: color[x.k] || '#ccc', 'stroke-width': 30,
           'stroke-dasharray': '0 ' + C, 'stroke-dashoffset': -off, transform: 'rotate(-90 100 100)' }, svg);
         c.style.transition = 'stroke-dasharray .8s ease-out';
-        requestAnimationFrame(() => requestAnimationFrame(() => c.setAttribute('stroke-dasharray', Math.max(len - 1.5, 0.5) + ' ' + C)));
+        const gap = items.length > 1 ? 1.5 : 0; // 1項目だけのときは輪に切れ目を入れない
+        requestAnimationFrame(() => requestAnimationFrame(() => c.setAttribute('stroke-dasharray', Math.max(len - gap, 0.5) + ' ' + C)));
         off += len;
       });
       el('text', { x: 100, y: 94, 'text-anchor': 'middle', 'font-size': 13, fill: '#5B7F7C' }, svg).textContent = d.month + '月';
       el('text', { x: 100, y: 116, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: '#134E4A' }, svg).textContent = man(total) + '円';
+      // 項目を押すと、すぐ下に今月の明細(日付・お店・金額)が開く。もう一度押すと閉じる
       items.forEach(x => {
-        const row = h('<div class="leg"><span class="dot"></span><span class="n"></span><span class="v"></span><span class="p"></span></div>');
+        const list = (d.detail && d.detail[x.k]) || [];
+        const row = h('<div class="leg"><span class="dot"></span><span class="n"></span><span class="v"></span><span class="p"></span><span class="ar"></span></div>');
         row.querySelector('.dot').style.background = color[x.k];
         row.querySelector('.n').textContent = x.k;
         row.querySelector('.v').textContent = yen(x.v);
         row.querySelector('.p').textContent = Math.round(x.v / total * 100) + '%';
         rc.appendChild(row);
+        if (list.length) {
+          row.classList.add('tap'); row.querySelector('.ar').textContent = '›';
+          const det = h('<div class="det"></div>');
+          list.forEach(it => {
+            const r = h('<div class="r"><span class="d"></span><span class="s"></span><span class="a"></span></div>');
+            r.querySelector('.d').textContent = it.d; r.querySelector('.s').textContent = it.s || '(お店なし)'; r.querySelector('.a').textContent = yen(it.a);
+            det.appendChild(r);
+          });
+          rc.appendChild(det);
+          row.addEventListener('click', () => {
+            const open = !row.classList.contains('open');
+            row.classList.toggle('open', open);
+            det.style.maxHeight = open ? det.scrollHeight + 'px' : '0px';
+          });
+        }
       });
     }
     main.appendChild(ratio);
