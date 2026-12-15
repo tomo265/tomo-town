@@ -43,9 +43,15 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
 #mask.on{opacity:1;pointer-events:auto}
 #sheet{position:fixed;z-index:12;width:min(340px,calc(100vw - 24px));background:#fff;border-radius:16px;padding:12px;box-shadow:0 8px 28px rgba(19,78,74,.28);opacity:0;transform:scale(.85);transform-origin:right center;transition:opacity .15s, transform .15s ease-out;pointer-events:none;max-height:calc(100vh - 24px);overflow:auto}
 #sheet.on{opacity:1;transform:none;pointer-events:auto}
-#sheet h2{margin:0 0 8px;font-size:13px;color:var(--sub);font-weight:600;display:flex;gap:10px}
-#sheet h2 .s{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#sheet h2 .a{flex:none}
+#sheet .ed{display:flex;gap:6px;margin:0 0 8px}
+#sheet .ed input{font-family:inherit;font-size:16px;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#F7FBFB;min-width:0}
+#sheet .ed input:focus{outline:2px solid var(--teal);outline-offset:-1px;background:#fff}
+#eStore{flex:1;font-weight:600}
+#sheet .ed .am{flex:none;display:flex;align-items:center;gap:3px;color:var(--sub);font-size:14px}
+#eAmt{width:96px;text-align:right}
+.save{display:none;width:100%;margin:0 0 8px;border:0;border-radius:10px;background:var(--teal);color:#fff;font:700 15px inherit;padding:10px;cursor:pointer}
+.save.on{display:block}
+.save:active{filter:brightness(.92)}
 .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
 .grid button{border:0;border-radius:10px;padding:10px 2px;font-family:inherit;font-size:12px;font-weight:600;line-height:1.2;color:var(--ink);cursor:pointer;transition:transform .12s, filter .12s}
 .grid button:active{transform:scale(.95);filter:brightness(.9)}
@@ -61,7 +67,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
 <div id="up"><button class="pick" id="pick" type="button">写真を選ぶ</button><input type="file" id="file" accept="image/*" multiple hidden></div>
 <main id="list"><div class="msg">記録を読み込んでいます…</div></main>
 <div id="mask"></div>
-<div id="sheet"><h2 id="sTitle"></h2><div class="grid" id="grid"></div><button class="del" id="del" type="button">この記録を削除</button></div>
+<div id="sheet"><div class="ed"><input id="eStore" type="text" maxlength="40" placeholder="お店" autocomplete="off"><div class="am"><input id="eAmt" type="text" inputmode="numeric" placeholder="金額" autocomplete="off">円</div></div><button class="save" id="eSave" type="button">保存</button><div class="grid" id="grid"></div><button class="del" id="del" type="button">この記録を削除</button></div>
 <div id="toast"></div>
 <script>
 {
@@ -94,7 +100,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     info.append(st, am);
     const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'chip';
     paint(chip, r.cat);
-    (byKey[r.k] = byKey[r.k] || []).push({ r, row, chip });
+    (byKey[r.k] = byKey[r.k] || []).push({ r, row, chip, st, am });
     chip.addEventListener('click', () => openSheet(r, row, chip));
     row.append(info, chip);
     return row;
@@ -127,10 +133,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
   const openSheet = (r, row, chip, opened) => {
     current = { r, row, chip, opened: !!opened };
     // お店の名前が長くても、金額は切らずに出す
-    const tt = document.getElementById('sTitle'); tt.innerHTML = '';
-    const ts = document.createElement('span'); ts.className = 's'; ts.textContent = r.store || '(お店なし)';
-    const ta = document.createElement('span'); ta.className = 'a'; ta.textContent = yen(r.amount);
-    tt.append(ts, ta);
+    eStore.value = r.store || ''; eAmt.value = String(Number(r.amount)); eSave.classList.remove('on');
     grid.innerHTML = '';
     cats.forEach(c => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = c;
@@ -161,10 +164,40 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     sheet.style.transformOrigin = (b.left + b.width / 2 - x) + 'px ' + (b.top + b.height / 2 - y) + 'px';
     mask.classList.add('on'); sheet.classList.add('on');
   };
-  addEventListener('scroll', () => { if (current) closeSheet(); }, { passive: true });
+  // 画面を動かしたら閉じる。ただし入力中(キーボードが出て画面が動く)は閉じない
+  addEventListener('scroll', () => { if (current && !sheet.contains(document.activeElement)) closeSheet(); }, { passive: true });
+  // お店の名前と金額を直す(2026-12-16)。変えたときだけ「保存」を出す
+  const eStore = document.getElementById('eStore'), eAmt = document.getElementById('eAmt'), eSave = document.getElementById('eSave');
+  const amtOf = s => Math.round(Number(String(s).replace(/[,，円\s]/g, '').replace(/[０-９]/g, d => String.fromCharCode(d.charCodeAt(0) - 0xFEE0))));
+  const dirty = () => current && (eStore.value.trim() !== (current.r.store || '') || amtOf(eAmt.value) !== Number(current.r.amount));
+  [eStore, eAmt].forEach(el => el.addEventListener('input', () => eSave.classList.toggle('on', !!dirty())));
+  // 裏で保存して、同じ記録の行をまとめて書き換える。新しい目印(k)を返す
+  const saveEdit = cur => {
+    const st = eStore.value.trim(), am = amtOf(eAmt.value);
+    if (!(am > 0 && am < 1e8)) { toast('金額は数字で入れてね'); return Promise.reject(new Error('amount')); }
+    const oldKey = cur.r.k, same = byKey[oldKey] || [cur];
+    return readyP.then(() => call({ act: 'edit', k: oldKey, s: st, a: am })).then(res => {
+      if (!res || !res.ok) throw new Error('edit ' + JSON.stringify(res));
+      same.forEach(x => { x.r.store = res.store; x.r.amount = res.amount; x.r.k = res.k; if (x.st) x.st.textContent = (x.r.warn ? '⚠️要確認 ' : '') + (res.store || '(お店なし)'); if (x.am) x.am.textContent = yen(res.amount); });
+      delete byKey[oldKey]; byKey[res.k] = same;
+      return res;
+    });
+  };
+  // 保存はすぐ閉じずに待つ(金額の入れまちがいに気づけるように)
+  eSave.addEventListener('click', () => {
+    const cur = current; if (!cur || !dirty()) return;
+    eSave.disabled = true;
+    saveEdit(cur).then(() => {
+      eSave.disabled = false; closeSheet(); toast('直しました。');
+      if (ONLY && cur.opened) setTimeout(() => { try { liff.closeWindow(); } catch (e) {} }, 900);
+    }).catch(e => { eSave.disabled = false; if (e && e.message !== 'amount') { clog('edit failed ' + errText(e)); toast('直せませんでした。もう一度お試しください。'); } });
+  });
   // 選んだらすぐ見た目を変え、裏で保存する。失敗したら元に戻す
-  const choose = c => {
-    const cur = current; closeSheet();
+  const choose = (c, edited) => {
+    const cur = current;
+    // お店や金額を書き換えたまま項目を選んだら、先に書き換えを保存する
+    if (cur && !edited && dirty()) { saveEdit(cur).then(() => { current = cur; choose(c, true); }).catch(e => { if (e && e.message !== 'amount') { clog('edit failed ' + errText(e)); toast('直せませんでした。もう一度お試しください。'); } }); return; }
+    closeSheet();
     if (!cur || c === cur.r.cat) { if (ONLY && cur) { try { liff.closeWindow(); } catch (e) {} } return; }
     const old = cur.r.cat, oldKey = cur.r.k, same = byKey[oldKey] || [cur];
     same.forEach(x => { x.r.cat = c; paint(x.chip, c); });
