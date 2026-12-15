@@ -79,6 +79,10 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
   const toastEl = document.getElementById('toast');
   let tt;
   const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2800); };
+  // 画面で起きたエラーを裏側の記録に残す(原因を調べるため)
+  let stage = 'start';
+  const clog = m => { try { fetch(API + '?act=clog&m=' + encodeURIComponent('records ' + m + ' stage=' + stage + ' only=' + (q.get('open') ? 1 : 0) + ' ua=' + navigator.userAgent.slice(-60))); } catch (e) {} };
+  const errText = e => String(e && (e.code || '') + ' ' + (e.message || e));
   const call = params => fetch(API + '?json=1&idt=' + encodeURIComponent(idt) + '&' + new URLSearchParams(params)).then(r => r.json());
 
   const paint = (chip, cat) => { chip.textContent = cat; chip.style.backgroundColor = color[cat] || '#D9E4E3'; };
@@ -166,13 +170,13 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     same.forEach(x => { x.r.cat = c; paint(x.chip, c); });
     cur.chip.classList.remove('flash'); void cur.chip.offsetWidth; cur.chip.classList.add('flash');
     readyP.then(() => call({ act: 'set', k: oldKey, c: cats.indexOf(c) })).then(res => {
-      if (!res || !res.ok) throw new Error();
+      if (!res || !res.ok) throw new Error('set ' + JSON.stringify(res));
       same.forEach(x => { x.r.k = res.k; });
       delete byKey[oldKey]; byKey[res.k] = same;
       toast(res.msg);
       // トークのラベルから開いたときは、選んだらトークに戻る
       if (OPEN && cur.opened) setTimeout(() => { try { liff.closeWindow(); } catch (e) {} }, 900);
-    }).catch(() => { same.forEach(x => { x.r.cat = old; paint(x.chip, old); }); toast('変えられませんでした。もう一度お試しください。'); if (ONLY) setTimeout(() => openSheet(cur.r, null, cur.chip, true), 300); });
+    }).catch(e => { clog('set failed ' + errText(e)); same.forEach(x => { x.r.cat = old; paint(x.chip, old); }); toast('変えられませんでした。もう一度お試しください。'); if (ONLY) setTimeout(() => openSheet(cur.r, null, cur.chip, true), 300); });
   };
   document.getElementById('del').addEventListener('click', () => {
     const cur = current; if (!cur) return;
@@ -274,15 +278,20 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
   }
 
   // LINEのIDトークンで本人を確かめてから、記録を読み込む
+  setTimeout(() => { if (!idt) clog('stuck'); }, 10000);
+  stage = 'sdk';
   new Promise((ok, ng) => {
     const sc = document.createElement('script');
     sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js';
     sc.onload = ok; sc.onerror = ng;
     document.head.appendChild(sc);
-  }).then(() => liff.init({ liffId: LIFF_ID })).then(() => {
+  }).then(() => { stage = 'init'; return liff.init({ liffId: LIFF_ID }); }).then(() => {
+    stage = 'login';
     if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); }
+    stage = 'token';
     idt = liff.getIDToken();
     if (!idt) throw new Error('no token');
+    stage = 'ready';
     ready();
     return onlyShown ? null : call({ act: 'list' });
   }).then(d => {
@@ -305,7 +314,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
       hit.row.scrollIntoView({ block: 'center' });
       setTimeout(() => openSheet(hit.r, hit.row, hit.chip, true), 250);
     }
-  }).catch(() => { list.style.pointerEvents = ''; if (ONLY && onlyShown) { closeSheet(); } fail(); });
+  }).catch(e => { clog('load failed ' + errText(e)); list.style.pointerEvents = ''; if (ONLY && onlyShown) { closeSheet(); } fail(); });
 }
 </script>
 </body>
