@@ -53,6 +53,16 @@ main{padding:4px 12px 40px}
 .incf{display:flex;align-items:center;gap:6px}
 .incf input{flex:1;min-width:0;font:16px inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
 .incf button{border:0;background:var(--teal);color:#fff;border-radius:999px;padding:8px 16px;font:600 14px inherit;cursor:pointer}
+.tabs.t2{margin-top:8px}
+.mrow{padding:11px 0;border-top:1px solid var(--line);cursor:pointer}
+.mrow:first-child{border-top:0}
+.mrow:active{background:var(--mint)}
+.mrow .top{display:flex;align-items:center;gap:10px;font-size:15px}
+.mrow .n{flex:1}
+.mrow .v{font-weight:600}
+.mrow .ar{color:var(--sub)}
+.mrow .bar{height:8px}
+.back{border:0;background:none;padding:2px 0 8px;font:600 14px inherit;color:var(--teal);cursor:pointer}
 .view{display:none}.view.on{display:block;animation:fade .25s}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 </style>
@@ -61,6 +71,7 @@ main{padding:4px 12px 40px}
 <header>
   <div class="hrow"><svg viewBox="52 34 76 114" aria-hidden="true"><path d="M60 40 H120 V132 L110 142 L100 132 L90 142 L80 132 L70 142 L60 132 Z" fill="#0ABAB5" stroke="#0ABAB5" stroke-width="6" stroke-linejoin="round"/><circle cx="78" cy="78" r="5" fill="#fff"/><circle cx="102" cy="78" r="5" fill="#fff"/><path d="M76 94 Q90 108 104 94" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg><h1 id="ttl">TOMOのグラフ</h1></div>
   <div class="tabs"><button type="button" class="on" data-v="ratio">割合</button><button type="button" data-v="trend">推移</button><button type="button" data-v="cmp">先月と比べる</button></div>
+  <div class="tabs t2"><button type="button" data-v="months">月ごと</button></div>
 </header>
 <main id="main"><div class="msg">読み込んでいます…</div></main>
 <script>
@@ -78,7 +89,9 @@ main{padding:4px 12px 40px}
   const fail = t => { main.innerHTML = ''; main.appendChild(h('<div class="msg"></div>')).textContent = t || 'このページは開けませんでした。TOMOのトークから開いてください。'; };
 
   // 収入:入れたい人だけ。押すとその場で入れられる/変えられる(0で消す)
-  let IDT = '';
+  let IDT = '', openMonths = null, idtOk;
+  const idtP = new Promise(ok => { idtOk = ok; });
+  const api = (act, extra) => idtP.then(() => fetch(API + '?json=1&act=' + act + (extra || '') + '&idt=' + encodeURIComponent(IDT))).then(r => r.json());
   const incomeRow = (card, d) => {
     const box = h('<div class="inc"></div>');
     const show = () => {
@@ -108,29 +121,10 @@ main{padding:4px 12px 40px}
     card.appendChild(box);
   };
 
-  const render = d => {
-    const color = {}; d.cats.forEach(c => { color[c.name] = c.color; });
-    const items = Object.keys(d.now).map(k => ({ k, v: d.now[k] })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
-    const total = items.reduce((s, x) => s + x.v, 0);
-    document.getElementById('ttl').textContent = d.month + '月のグラフ';
-    main.innerHTML = '';
-
-    // いつも上に出す:今月の合計・目標・手取りの残り
-    const sum = h('<div class="card"><div class="sum"><span>今月の合計</span><b></b></div><div class="chips"></div></div>');
-    sum.querySelector('b').textContent = yen(total);
-    const chips = sum.querySelector('.chips');
-    const chip = t => { const s = document.createElement('span'); s.textContent = t; chips.appendChild(s); };
-    if (d.goal) chip(d.goal - total >= 0 ? '🎯 目標まであと ' + yen(d.goal - total) : '🎯 目標より ' + yen(total - d.goal) + ' 多め');
-    if (d.income) chip(d.income - total >= 0 ? '💰 残り ' + yen(d.income - total) : '💰 収入より ' + yen(total - d.income) + ' 多め');
-    if (!chips.children.length) chips.remove();
-    incomeRow(sum, d);
-    main.appendChild(sum);
-
-    // 割合:ドーナツ
-    const ratio = h('<div class="view on" data-v="ratio"><div class="card"></div></div>');
-    const rc = ratio.firstElementChild;
-    if (!items.length) rc.appendChild(h('<div class="msg">まだ今月の記録がありません。</div>'));
-    else {
+  // 割合の輪と項目(今月にも過去の月にも使う)。項目を押すと下に明細が開く
+  const drawRatio = (rc, items, total, month, detail, color) => {
+    if (!items.length) { rc.appendChild(h('<div class="msg">まだ記録がありません。</div>')); return; }
+    {
       const svg = el('svg', { viewBox: '0 0 200 200', class: 'donut' }, rc);
       const R = 70, C = 2 * Math.PI * R;
       el('circle', { cx: 100, cy: 100, r: R, fill: 'none', stroke: '#EEF4F3', 'stroke-width': 30 }, svg);
@@ -144,11 +138,11 @@ main{padding:4px 12px 40px}
         requestAnimationFrame(() => requestAnimationFrame(() => c.setAttribute('stroke-dasharray', Math.max(len - gap, 0.5) + ' ' + C)));
         off += len;
       });
-      el('text', { x: 100, y: 94, 'text-anchor': 'middle', 'font-size': 13, fill: '#5B7F7C' }, svg).textContent = d.month + '月';
+      el('text', { x: 100, y: 94, 'text-anchor': 'middle', 'font-size': 13, fill: '#5B7F7C' }, svg).textContent = month + '月';
       el('text', { x: 100, y: 116, 'text-anchor': 'middle', 'font-size': 20, 'font-weight': 700, fill: '#134E4A' }, svg).textContent = man(total) + '円';
       // 項目を押すと、すぐ下に今月の明細(日付・お店・金額)が開く。もう一度押すと閉じる
       items.forEach(x => {
-        const list = (d.detail && d.detail[x.k]) || [];
+        const list = (detail && detail[x.k]) || [];
         const row = h('<div class="leg"><span class="dot"></span><span class="n"></span><span class="v"></span><span class="p"></span><span class="ar"></span></div>');
         row.querySelector('.dot').style.background = color[x.k];
         row.querySelector('.n').textContent = x.k;
@@ -172,6 +166,32 @@ main{padding:4px 12px 40px}
         }
       });
     }
+    if (items.some(x => detail && detail[x.k] && detail[x.k].length)) rc.appendChild(h('<div class="note">項目を押すと明細が見られます</div>'));
+  };
+
+  const render = d => {
+    const color = {}; d.cats.forEach(c => { color[c.name] = c.color; });
+    const items = Object.keys(d.now).map(k => ({ k, v: d.now[k] })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
+    const total = items.reduce((s, x) => s + x.v, 0);
+    document.getElementById('ttl').textContent = d.month + '月のグラフ';
+    main.innerHTML = '';
+
+    // いつも上に出す:今月の合計・目標・手取りの残り
+    const sum = h('<div class="card"><div class="sum"><span>今月の合計</span><b></b></div><div class="chips"></div></div>');
+    sum.querySelector('b').textContent = yen(total);
+    const chips = sum.querySelector('.chips');
+    const chip = t => { const s = document.createElement('span'); s.textContent = t; chips.appendChild(s); };
+    if (d.goal) chip(d.goal - total >= 0 ? '🎯 目標まであと ' + yen(d.goal - total) : '🎯 目標より ' + yen(total - d.goal) + ' 多め');
+    if (d.income) chip(d.income - total >= 0 ? '💰 残り ' + yen(d.income - total) : '💰 収入より ' + yen(total - d.income) + ' 多め');
+    if (!chips.children.length) chips.remove();
+    incomeRow(sum, d);
+    main.appendChild(sum);
+
+    // 割合:ドーナツ
+    const ratio = h('<div class="view on" data-v="ratio"><div class="card"></div></div>');
+    const rc = ratio.firstElementChild;
+    if (!items.length) rc.appendChild(h('<div class="msg">まだ今月の記録がありません。</div>'));
+    else drawRatio(rc, items, total, d.month, d.detail, color);
     main.appendChild(ratio);
 
     // 推移:棒グラフ(6か月)
@@ -224,12 +244,52 @@ main{padding:4px 12px 40px}
       keys.forEach(k => cc.appendChild(cmpRow(k, d.now[k] || 0, d.prev[k] || 0, color[k] || '#ccc', mx)));
     }
     main.appendChild(cmp);
+
+    // 月ごと:記録のある月の一覧。押すとその月の割合と明細(2026-12-16)
+    const mv = h('<div class="view" data-v="months"><div class="card"></div></div>');
+    const mc = mv.firstElementChild;
+    main.appendChild(mv);
+    const ml = (y, m) => y + '年' + m + '月';
+    const showList = () => {
+      mc.innerHTML = '<div class="msg">読み込んでいます…</div>';
+      api('months').then(r => {
+        mc.innerHTML = '';
+        if (!r || !r.months || !r.months.length) { mc.appendChild(h('<div class="msg">まだ記録がありません。</div>')); return; }
+        const mx = Math.max(1, ...r.months.map(x => x.total));
+        r.months.forEach(x => {
+          const row = h('<div class="mrow"><div class="top"><span class="n"></span><span class="v"></span><span class="ar">›</span></div><div class="bar"></div></div>');
+          row.querySelector('.n').textContent = ml(x.y, x.m);
+          row.querySelector('.v').textContent = yen(x.total);
+          const bar = row.querySelector('.bar'); bar.style.background = '#9FDCD8'; bar.style.width = '0';
+          requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.width = (x.total / mx * 100) + '%'; }));
+          row.addEventListener('click', () => showMonth(x));
+          mc.appendChild(row);
+        });
+      }).catch(() => { mc.innerHTML = '<div class="msg">読み込めませんでした。もう一度お試しください。</div>'; });
+    };
+    const showMonth = x => {
+      mc.innerHTML = '';
+      const back = h('<button type="button" class="back">‹ 月の一覧へ</button>');
+      back.addEventListener('click', showList);
+      mc.appendChild(back);
+      const box = h('<div><div class="msg">読み込んでいます…</div></div>');
+      mc.appendChild(box);
+      scrollTo(0, 0);
+      api('month', '&ym=' + x.ym).then(r => {
+        box.innerHTML = '';
+        if (!r || r.error) throw new Error();
+        const its = Object.keys(r.now).map(k => ({ k, v: r.now[k] })).filter(z => z.v > 0).sort((a, b) => b.v - a.v);
+        drawRatio(box, its, its.reduce((s, z) => s + z.v, 0), r.m, r.detail, color);
+      }).catch(() => { box.innerHTML = '<div class="msg">読み込めませんでした。もう一度お試しください。</div>'; });
+    };
+    openMonths = showList;
   };
 
   // タブ
   document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
     document.querySelectorAll('.tabs button').forEach(x => x.classList.toggle('on', x === b));
     document.querySelectorAll('.view').forEach(v => v.classList.toggle('on', v.dataset.v === b.dataset.v));
+    if (b.dataset.v === 'months' && openMonths) openMonths();
   }));
 
   window.tomoChartsRender = render;
@@ -259,7 +319,7 @@ main{padding:4px 12px 40px}
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); }
       const idt = liff.getIDToken();
       if (!idt) throw new Error('no token');
-      IDT = idt;
+      IDT = idt; idtOk();
       return fetch(API + '?json=1&act=charts&idt=' + encodeURIComponent(idt)).then(r => r.json());
     }).then(d => {
       if (!d || d.error || !d.cats) return shown ? null : fail();
