@@ -82,7 +82,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
       tm = setTimeout(() => { tip.style.display = 'none'; }, 2500);
     }));
     if (d.guide) {
-      if (window.tomoGuide) window.tomoGuide();
+      if (window.tomoGuide) window.tomoGuide({ partner: d.partner, go: () => { location.href = 'https://miniapp.line.me/' + LIFF_ID + '/partner.html?from=town'; } });
       else {
         const gd = document.createElement('div');
         gd.id = 'guide';
@@ -100,7 +100,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
 }
 </script>
 <script src="faces.js?v=20261215d"></script>
-<script src="guide.js?v=20261215d"></script>
+<script src="guide.js?v=20261216a"></script>
 <script src="arrive.js?v=20261215d"></script>
 <script src="bgm.js?v=20261215d"></script>
 </body>

@@ -1,5 +1,7 @@
 // 初めて開いたときの案内:最初のTOMOがひょこっと出てきて、吹き出しで順番に説明する
-window.tomoGuide = () => {
+// opt.partner:相棒がもういるか / opt.go:相棒の画面を開く
+window.tomoGuide = (opt) => {
+  opt = opt || {};
   const lines = [
     'こんにちは！ぼくはTOMO。<br>きみが送ってくれたレシートから<br>生まれたんだ。',
     '財布の奥で消えるはずだった<br>レシートも、送ってもらうと<br>命をもらえるんだ。<br>1件ごとに、仲間が1匹ふえるよ。',
@@ -7,6 +9,8 @@ window.tomoGuide = () => {
     '仲間をタップすると、<br>何の支払いか教えてくれるよ。',
     '毎月、仲間は入れかわるよ。<br>今月はどんな色になるかな？',
   ];
+  // 相棒がまだいない人には、最後に相棒を作ってもらう(2026-12-16)
+  if (!opt.partner && opt.go) lines.push('さいごに、<br>きみだけの相棒をつくろう！');
   const css = document.createElement('style');
   css.textContent =
     '#tg{position:fixed;inset:0;z-index:40;background:rgba(19,78,74,.28);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:calc(32px + env(safe-area-inset-bottom));animation:tgIn .3s ease-out}' +
@@ -38,6 +42,7 @@ window.tomoGuide = () => {
     t.innerHTML = lines[i];
     row.innerHTML = '';
     if (i < lines.length - 1) { row.append(btn('とばす', 'skip', close), btn('つぎへ', 'next', () => { i++; show(); })); }
+    else if (!opt.partner && opt.go) row.append(btn('相棒をつくる', 'next', () => { close(); opt.go(); }));
     else row.append(btn('はじめる', 'next', close));
     dots.innerHTML = lines.map((_, k) => k === i ? '<b>●</b>' : '●').join('');
     bub.style.animation = 'none'; void bub.offsetWidth; bub.style.animation = '';
