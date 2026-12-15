@@ -82,15 +82,19 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
       tm = setTimeout(() => { tip.style.display = 'none'; }, 2500);
     }));
     if (d.guide) {
-      const gd = document.createElement('div');
-      gd.id = 'guide';
-      gd.innerHTML = '<div>記録した支払い1件ごとに、仲間が1匹ふえるよ。<br>色は使ったお金の種類だよ。<br>仲間をタップしてみてね。<br><button type="button">はじめる</button></div>';
-      gd.querySelector('button').addEventListener('click', () => gd.remove());
-      document.body.appendChild(gd);
+      if (window.tomoGuide) window.tomoGuide();
+      else {
+        const gd = document.createElement('div');
+        gd.id = 'guide';
+        gd.innerHTML = '<div>記録した支払い1件ごとに、仲間が1匹ふえるよ。<br>色は使ったお金の種類だよ。<br>仲間をタップしてみてね。<br><button type="button">はじめる</button></div>';
+        gd.querySelector('button').addEventListener('click', () => gd.remove());
+        document.body.appendChild(gd);
+      }
     }
   }).catch(fail);
 }
 </script>
+<script src="guide.js"></script>
 <script src="bgm.js"></script>
 </body>
 </html>
