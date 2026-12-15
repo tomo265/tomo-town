@@ -1,0 +1,22 @@
+name: TOMOの動く絵を作る
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tools/**']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: sudo apt-get install -y libcairo2 && pip install cairocffi pillow
+      - run: python tools/birth.py && python tools/make50.py
+      - run: |
+          git config user.name "tomo265"
+          git config user.email "tomo265@users.noreply.github.com"
+          git add anim
+          git commit -m "動く絵を更新" || echo "変更なし"
+          git push
