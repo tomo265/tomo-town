@@ -82,9 +82,16 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
     save.addEventListener('click', () => {
       save.disabled = true;
       fetch(API + '?json=1&act=psave&idt=' + encodeURIComponent(idt) + '&n=' + encodeURIComponent(inp.value) + '&f=' + face)
-        .then(r => r.json()).then(r => { if (!r || !r.ok) throw new Error(); toast('保存しました'); })
-        .catch(() => toast('保存できませんでした。もう一度お試しください。'))
-        .then(() => { save.disabled = false; });
+        .then(r => r.json()).then(r => {
+          if (!r || !r.ok) throw new Error();
+          toast('保存しました');
+          // 少し見せてから閉じる。「TOMOのいろ」から来たときは、いろに戻る
+          setTimeout(() => {
+            if (q.get('from') === 'town') location.href = 'https://miniapp.line.me/' + LIFF_ID;
+            else if (window.liff && liff.closeWindow) liff.closeWindow();
+          }, 900);
+        })
+        .catch(() => { toast('保存できませんでした。もう一度お試しください。'); save.disabled = false; });
     });
     document.body.appendChild(bar);
   };

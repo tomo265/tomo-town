@@ -94,7 +94,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
     if (window.tomoFaces) window.tomoFaces();
     // 相棒を押すと、名前と顔を変える画面へ
     const pt = document.querySelector('#town .pt');
-    if (pt) pt.addEventListener('click', () => { location.href = 'https://miniapp.line.me/' + LIFF_ID + '/partner.html'; });
+    if (pt) pt.addEventListener('click', () => { location.href = 'https://miniapp.line.me/' + LIFF_ID + '/partner.html?from=town'; });
     if (window.tomoArrive) window.tomoArrive(d.count, d.month);
   }).catch(fail);
 }
