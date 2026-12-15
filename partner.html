@@ -8,13 +8,16 @@
 <style>
 :root{--ink:#134E4A;--sub:#5B7F7C;--line:#E3EEED;--bg:#F4FAFA;--teal:#0ABAB5;--mint:#E8F7F4}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+body{display:flex;flex-direction:column;overflow:hidden}
 header{padding:14px 16px 4px}
 header h1{margin:0;font-size:19px}
-main{padding:0 12px 110px}
+main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px}
+.top{flex:none;display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:10px 14px;margin-top:8px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
+.top .hero svg{width:96px;height:96px;display:block}
+.top .nm{flex:1;min-width:0}
+.faces{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#fff;border-radius:16px;padding:12px 12px 100px;margin-top:10px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
 .card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
-.hero{display:flex;flex-direction:column;align-items:center}
-.hero svg{width:150px;height:150px}
 .hero svg .bob{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 label{display:block;font-size:13px;color:var(--sub);margin-bottom:6px;font-weight:600}
@@ -56,12 +59,13 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
   const render = p => {
     let face = p.face;
     main.innerHTML = '';
-    const hero = document.createElement('div'); hero.className = 'card hero';
+    // 上:相棒の絵と名前(固定)。下:顔の一覧だけがスライドする
+    const top = document.createElement('div'); top.className = 'top';
+    top.innerHTML = '<div class="hero"></div><div class="nm"><label for="nm">名前</label><input id="nm" maxlength="10" autocomplete="off"></div>';
+    const hero = top.querySelector('.hero');
     hero.innerHTML = tomo(p.color, face, 'bob');
-    const nameBox = document.createElement('div'); nameBox.className = 'card';
-    nameBox.innerHTML = '<label for="nm">名前</label><input id="nm" maxlength="10" autocomplete="off">';
-    const inp = nameBox.querySelector('input'); inp.value = p.name || '';
-    const faceBox = document.createElement('div'); faceBox.className = 'card';
+    const inp = top.querySelector('input'); inp.value = p.name || '';
+    const faceBox = document.createElement('div'); faceBox.className = 'faces';
     faceBox.innerHTML = '<label>顔</label><div class="grid"></div>';
     const grid = faceBox.querySelector('.grid');
     F.forEach((_, i) => {
@@ -75,7 +79,7 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
       });
       grid.appendChild(b);
     });
-    main.append(hero, nameBox, faceBox);
+    main.append(top, faceBox);
     const bar = document.createElement('div'); bar.className = 'bar';
     bar.innerHTML = '<button type="button">保存</button>';
     const save = bar.querySelector('button');
