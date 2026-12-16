@@ -94,12 +94,12 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
   const errText = e => String(e && (e.code || '') + ' ' + (e.message || e));
   // 保存などの通信には、長い本人確認(IDトークン)ではなく、最初の返事で受け取った短い合言葉を使う。長い通信がiPhoneのLINEで落ちることがあるため(2026-12-16)
   let SID = '';
-  const authQ = () => SID ? 'sid=' + SID : 'idt=' + encodeURIComponent(idt);
+  const authQ = () => SID ? 'skey=' + SID : 'idt=' + encodeURIComponent(idt);
   const callA = q => { const s = SID; return fetchR(API + '?json=1&' + q + '&' + authQ()).then(r => r.json()).then(d => { if (s && d && d.error === 'notfound') { SID = ''; return callA(q); } if (d && d.sid) SID = d.sid; return d; }); };
   const call = params => callA(String(new URLSearchParams(params)));
   let sessP = Promise.resolve();
   const sleep = ms => new Promise(ok => setTimeout(ok, ms));
-  const imgSend = params => { const im = new Image(); im.src = API + '?json=1&' + String(new URLSearchParams(Object.assign({}, params, { via: 'img' }))) + '&' + authQ() + '&_t=' + Date.now(); };
+  const imgSend = params => { const im = new Image(); im.src = API + '?json=1&' + String(new URLSearchParams(Object.assign({}, params, { sendby: 'img' }))) + '&' + authQ() + '&_t=' + Date.now(); };
   const callSave = (params, check) => {
     tries = [];
     return call(params).catch(e => {
@@ -196,7 +196,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     const st = eStore.value.trim(), am = amtOf(eAmt.value);
     if (!(am > 0 && am < 1e8)) { toast('金額は数字で入れてね'); return Promise.reject(new Error('amount')); }
     const oldKey = cur.r.k, same = byKey[oldKey] || [cur];
-    return readyP.then(() => sessP).then(() => call({ act: 'edit', k: oldKey, s: st, a: am })).then(res => {
+    return readyP.then(() => sessP).then(() => call({ act: 'edit', k: oldKey, shop: st, yen: am })).then(res => {
       if (!res || !res.ok) throw new Error('edit ' + JSON.stringify(res));
       same.forEach(x => { x.r.store = res.store; x.r.amount = res.amount; x.r.k = res.k; if (x.st) x.st.textContent = (x.r.warn ? '⚠️要確認 ' : '') + (res.store || '(お店なし)'); if (x.am) x.am.textContent = yen(res.amount); });
       delete byKey[oldKey]; byKey[res.k] = same;
@@ -223,7 +223,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     same.forEach(x => { x.r.cat = c; paint(x.chip, c); });
     cur.chip.classList.remove('flash'); void cur.chip.offsetWidth; cur.chip.classList.add('flash');
     const pre = oldKey.split('|').slice(0, 2).join('|') + '|';
-    readyP.then(() => sessP).then(() => callSave({ act: 'set', k: oldKey, c: cats.indexOf(c) }, d => {
+    readyP.then(() => sessP).then(() => callSave({ act: 'set', k: oldKey, cidx: cats.indexOf(c) }, d => {
       const x = d && (d.rows || []).concat(d.latest || []).filter(r => r.k.indexOf(pre) === 0 && r.cat === c)[0];
       return x ? { ok: true, k: x.k, msg: (cur.r.store ? '「' + cur.r.store + '」を' : '') + c + 'に変えました' } : null;
     })).then(res => {

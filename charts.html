@@ -118,7 +118,7 @@ main{padding:4px 12px 40px}
   const idtP = new Promise(ok => { idtOk = ok; });
   // 保存などの通信には、長い本人確認(IDトークン)ではなく、最初の返事で受け取った短い合言葉を使う。長い通信がiPhoneのLINEで落ちることがあるため(2026-12-16)
   let SID = '';
-  const authQ = () => SID ? 'sid=' + SID : 'idt=' + encodeURIComponent(IDT);
+  const authQ = () => SID ? 'skey=' + SID : 'idt=' + encodeURIComponent(IDT);
   const callA = q => { const s = SID; return fetchR(API + '?json=1&' + q + '&' + authQ()).then(r => r.json()).then(d => { if (s && d && d.error === 'notfound') { SID = ''; return callA(q); } if (d && d.sid) SID = d.sid; return d; }); };
   const api = (act, extra) => idtP.then(() => callA('act=' + act + (extra || '')));
   const incomeRow = (card, d) => {
@@ -139,7 +139,7 @@ main{padding:4px 12px 40px}
         ev.preventDefault();
         const v = Math.max(0, Math.round(Number(inp.value) || 0));
         btn.disabled = true;
-        api('income', '&v=' + v).then(r => {
+        api('income', '&inc=' + v).then(r => {
           if (r && r.ok) { d.income = r.income || null; shown = ''; show(d); } else btn.disabled = false;
         }).catch(() => { btn.disabled = false; });
       });
@@ -381,7 +381,7 @@ main{padding:4px 12px 40px}
       const box = h('<div><div class="msg">読み込んでいます…</div></div>');
       mc.appendChild(box);
       scrollTo(0, 0);
-      api('month', '&ym=' + x.ym).then(r => {
+      api('month', '&yymm=' + x.ym).then(r => {
         box.innerHTML = '';
         if (!r || r.error) throw new Error();
         const its = Object.keys(r.now).map(k => ({ k, v: r.now[k] })).filter(z => z.v > 0).sort((a, b) => b.v - a.v);

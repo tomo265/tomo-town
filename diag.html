@@ -41,6 +41,13 @@
     await run('v10', { json: '1', act: 'set', k: K, c: '2', idt: idt });
     await run('v11', { json: '1', act: 'session', sid: sid });
     await run('v12', { act: 'clog', m: 'diag v12 base again' });
+    // 2回目(2026-12-16):長い名前なら届くか
+    await run('n1', { act: 'clog', m: 'diag n1 skey', skey: sid });
+    await run('n2', { act: 'clog', m: 'diag n2 cidx', cidx: '2' });
+    await run('n3', { json: '1', act: 'set', k: K, cidx: '2', skey: sid });
+    await run('n4', { json: '1', act: 'list', skey: sid });
+    await run('n5', { act: 'clog', m: 'diag n5 p', pname: 'a', pface: '1', pcat: K, phead: '1', pwear: '1', pitem: '1' });
+    await run('n6', { act: 'clog', m: 'diag n6 inc', inc: '1', yymm: '2026-12', shop: 'a', yen: '1' });
     const sum = await send('sum', { act: 'clog', m: 'diag result ' + res.join(' ') });
     show(sum); show('おわりました');
   });
