@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>TOMOのグラフ</title>
+<title>トモニコのグラフ</title>
 <style>
 :root{--ink:#134E4A;--sub:#5B7F7C;--line:#E3EEED;--bg:#F4FAFA;--teal:#0ABAB5;--mint:#E8F7F4}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -93,7 +93,7 @@ main{padding:4px 12px 40px}
 </head>
 <body>
 <header>
-  <div class="hrow"><svg viewBox="52 34 76 114" aria-hidden="true"><path d="M60 40 H120 V132 L110 142 L100 132 L90 142 L80 132 L70 142 L60 132 Z" fill="#0ABAB5" stroke="#0ABAB5" stroke-width="6" stroke-linejoin="round"/><circle cx="78" cy="78" r="5" fill="#fff"/><circle cx="102" cy="78" r="5" fill="#fff"/><path d="M76 94 Q90 108 104 94" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg><h1 id="ttl">TOMOのグラフ</h1></div>
+  <div class="hrow"><svg viewBox="52 34 76 114" aria-hidden="true"><path d="M60 40 H120 V132 L110 142 L100 132 L90 142 L80 132 L70 142 L60 132 Z" fill="#0ABAB5" stroke="#0ABAB5" stroke-width="6" stroke-linejoin="round"/><circle cx="78" cy="78" r="5" fill="#fff"/><circle cx="102" cy="78" r="5" fill="#fff"/><path d="M76 94 Q90 108 104 94" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/></svg><h1 id="ttl">トモニコのグラフ</h1></div>
   <div class="tabs"><button type="button" class="on" data-v="ratio">割合</button><button type="button" data-v="trend">推移</button><button type="button" data-v="cmp">先月と比べる</button></div>
   <div class="tabs t2"><button type="button" data-v="cal">カレンダー</button><button type="button" data-v="shop">お店</button><button type="button" data-v="months">月ごと</button></div>
 </header>
@@ -112,7 +112,7 @@ main{padding:4px 12px 40px}
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
   const h = (html) => { const d = document.createElement('div'); d.innerHTML = html; return d.firstElementChild; };
-  const fail = t => { main.innerHTML = ''; main.appendChild(h('<div class="msg"></div>')).textContent = t || 'このページは開けませんでした。TOMOのトークから開いてください。'; };
+  const fail = t => { main.innerHTML = ''; main.appendChild(h('<div class="msg"></div>')).textContent = t || 'このページは開けませんでした。トモニコのトークから開いてください。'; };
 
   // 収入:入れたい人だけ。押すとその場で入れられる/変えられる(0で消す)
   let IDT = '', openMonths = null, idtOk;

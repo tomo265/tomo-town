@@ -29,7 +29,7 @@ p{margin:0 auto 26px;max-width:320px;line-height:1.8;font-size:15px}
   const ENV = q.get('env');
   const LIFF_ID = ENV === 'review' ? '2013183942-Fgqfs0u3' : ENV === 'dev' ? '2013183941-EjFmxUxr' : '2013183943-3f6pJHzI';
   const main = document.getElementById('main');
-  const fail = t => { main.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。TOMOのトークから開いてください。'; main.appendChild(d); };
+  const fail = t => { main.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。トモニコのトークから開いてください。'; main.appendChild(d); };
   let idt = '', SID = '';
   const authQ = () => SID ? 'skey=' + SID : 'idt=' + encodeURIComponent(idt);
   const callA = q => { const s = SID; return fetchR(API + '?json=1&' + q + '&' + authQ()).then(r => r.json()).then(d => { if (s && d && d.error === 'notfound') { SID = ''; return callA(q); } if (d && d.sid) SID = d.sid; return d; }); };
@@ -50,13 +50,13 @@ p{margin:0 auto 26px;max-width:320px;line-height:1.8;font-size:15px}
   const KEY = 'tomo_invc_v1';
   let code = ''; try { code = localStorage.getItem(KEY) || ''; } catch (e) {}
   let ready = null;
-  const msg = c => '写真を送るだけの家計簿『TOMO』、いっしょに使ってみない？ここから友だちになってね👇\n' + 'https://miniapp.line.me/2013183943-3f6pJHzI/join.html?invc=' + c;
+  const msg = c => '写真を送るだけの家計簿『トモニコ』、いっしょに使ってみない？ここから友だちになってね👇\n' + 'https://miniapp.line.me/2013183943-3f6pJHzI/join.html?invc=' + c;
   const render = () => {
     main.innerHTML = '';
     const w = document.createElement('div'); w.className = 'wrap';
     w.innerHTML = '<img src="tomo.png" alt=""><h1></h1><p></p><button type="button" class="go"></button>';
     w.querySelector('h1').textContent = '友だちに紹介';
-    w.querySelector('p').textContent = '友だちがTOMOで初めて記録すると、きみの相棒に、招待でしかもらえない飾りが届くよ';
+    w.querySelector('p').textContent = '友だちがトモニコで初めて記録すると、きみの相棒に、招待でしかもらえない飾りが届くよ';
     const b = w.querySelector('.go');
     b.textContent = 'LINEで友だちに送る';
     b.addEventListener('click', () => {

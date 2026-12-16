@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>TOMO</title>
+<title>トモニコ</title>
 <style>
 :root{--ink:#134E4A;--sub:#5B7F7C;--line:#E3EEED;--bg:#F4FAFA;--teal:#0ABAB5;--mint:#E8F7F4}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -48,7 +48,7 @@ main{padding:0 12px 110px}
   const toastEl = document.getElementById('toast');
   let tt;
   const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2200); };
-  const fail = t => { main.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。TOMOのトークから開いてください。'; main.appendChild(d); };
+  const fail = t => { main.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。トモニコのトークから開いてください。'; main.appendChild(d); };
   const A = window.TOMO_ACC || { h: [], w: [], o: [] };
   // 相棒の絵:体→洋服→顔→頭→持ち物の順に重ねる。d={h,w,o}(-1はなし)
   const tomo = (color, n, cls, vb, d) => { d = d || {}; const a = (k) => (d[k] >= 0 && A[k][d[k]]) || ''; return '<svg viewBox="' + (vb || '20 -30 180 220') + '"><g' + (cls ? ' class="' + cls + '"' : '') + ' style="color:' + color + '"><use href="#tb"></use>' + a('w') + (F[n] || '') + a('h') + a('o') + '</g></svg>'; };

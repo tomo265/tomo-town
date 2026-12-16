@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>TOMOの記録</title>
+<title>トモニコの記録</title>
 <style>
 :root{--ink:#134E4A;--sub:#5B7F7C;--line:#E3EEED;--bg:#F4FAFA;--teal:#0ABAB5}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -63,7 +63,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
 </style>
 </head>
 <body>
-<header><h1>TOMOの記録</h1><p>項目を押すと変えられます</p></header>
+<header><h1>トモニコの記録</h1><p>項目を押すと変えられます</p></header>
 <div id="up"><button class="pick" id="pick" type="button">写真を選ぶ</button><input type="file" id="file" accept="image/*" multiple hidden></div>
 <main id="list"><div class="msg">記録を読み込んでいます…</div></main>
 <div id="mask"></div>
@@ -79,7 +79,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
   const ENV = q.get('env');
   const LIFF_ID = ENV === 'review' ? '2013183942-Fgqfs0u3' : ENV === 'dev' ? '2013183941-EjFmxUxr' : '2013183943-3f6pJHzI';
   const list = document.getElementById('list');
-  const fail = t => { list.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。TOMOのトークから開いてください。'; list.appendChild(d); };
+  const fail = t => { list.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。トモニコのトークから開いてください。'; list.appendChild(d); };
   const yen = n => Number(n).toLocaleString('ja-JP') + '円';
   const WD = '日月火水木金土';
   const dayLabel = s => { const d = new Date(s + 'T00:00:00+09:00'); return (d.getMonth() + 1) + '月' + d.getDate() + '日(' + WD[d.getDay()] + ')'; };
@@ -328,7 +328,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
           box.append(h, c);
           (res.notes || []).forEach(t => { const n = document.createElement('div'); n.className = 'note'; n.textContent = t; box.appendChild(n); });
         } else {
-          const m = document.createElement('div'); m.className = 'msg'; m.textContent = (res && res.msg && res.msg !== 'notfound') ? res.msg : 'このページは開けませんでした。TOMOのトークから開いてください。'; box.appendChild(m);
+          const m = document.createElement('div'); m.className = 'msg'; m.textContent = (res && res.msg && res.msg !== 'notfound') ? res.msg : 'このページは開けませんでした。トモニコのトークから開いてください。'; box.appendChild(m);
         }
         busy.replaceWith(box);
       }

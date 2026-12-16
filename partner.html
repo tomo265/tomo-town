@@ -78,7 +78,7 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
   const toastEl = document.getElementById('toast');
   let tt;
   const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2200); };
-  const fail = t => { main.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。TOMOのトークから開いてください。'; main.appendChild(d); };
+  const fail = t => { main.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。トモニコのトークから開いてください。'; main.appendChild(d); };
   const A = window.TOMO_ACC || { h: [], w: [], o: [] };
   // 相棒の絵:体→洋服→顔→頭→持ち物の順に重ねる。d={h,w,o}(-1はなし)
   const tomo = (color, n, cls, vb, d) => { d = d || {}; const a = (k) => (d[k] >= 0 && A[k][d[k]]) || ''; return '<svg viewBox="' + (vb || '20 -30 180 220') + '"><g' + (cls ? ' class="' + cls + '"' : '') + ' style="color:' + color + '"><use href="#tb"></use>' + a('w') + (F[n] || '') + a('h') + a('o') + '</g></svg>'; };

@@ -42,7 +42,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
 {
   const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
   const msg = document.getElementById('msg');
-  const fail = () => { msg.textContent = 'このページは開けませんでした。TOMOのトークの「TOMOのいろ」から開いてください。'; };
+  const fail = () => { msg.textContent = 'このページは開けませんでした。トモニコのトークの「TOMOのいろ」から開いてください。'; };
   const ENV = new URLSearchParams(location.search).get('env'); const LIFF_ID = ENV === 'review' ? '2013183942-Fgqfs0u3' : ENV === 'dev' ? '2013183941-EjFmxUxr' : '2013183943-3f6pJHzI';
   const key = new URLSearchParams(location.search).get('town') || '';
   // 「直す」「グラフ」などから開いたとき、LINEはいったんこの入口のページを開いてから行き先へ切り替える。そのあいだは町を出さない(2026-12-16、一瞬町が見えるため)
