@@ -50,6 +50,7 @@ main{padding:4px 12px 40px}
 .msg{padding:40px 24px;text-align:center;line-height:1.8}
 .inc{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .incb{border:0;background:none;padding:0;font:600 13px inherit;color:var(--teal);text-align:left;cursor:pointer;line-height:1.6}
+.inch{font-size:13px;font-weight:600;color:var(--teal);line-height:1.6;margin-bottom:8px}
 .incf{display:flex;align-items:center;gap:6px}
 .incf input{flex:1;min-width:0;font:16px inherit;padding:8px 10px;border:1px solid var(--line);border-radius:10px;color:var(--ink)}
 .incf button{border:0;background:var(--teal);color:#fff;border-radius:999px;padding:8px 16px;font:600 14px inherit;cursor:pointer}
@@ -125,13 +126,14 @@ main{padding:4px 12px 40px}
     const box = h('<div class="inc"></div>');
     const show = () => {
       box.innerHTML = '';
+      // 収入をまだ入れていない人には、説明と空の枠を最初から見せる(押す場所が分かりにくかったため、2026-12-16 伊東さん)
+      if (!d.income) { const t = h('<div class="inch"></div>'); t.textContent = '収入を入れると、毎月いくら残せたか分かるよ'; box.appendChild(t); edit(false); return; }
       const b = h('<button type="button" class="incb"></button>');
-      b.textContent = d.income ? '収入 ' + yen(d.income) + ' ✏️' : '収入を入れると、毎月いくら残せたか分かるよ ✏️';
-      b.addEventListener('click', edit);
+      b.textContent = '収入 ' + yen(d.income) + ' ✏️';
+      b.addEventListener('click', () => { box.innerHTML = ''; edit(true); });
       box.appendChild(b);
     };
-    const edit = () => {
-      box.innerHTML = '';
+    const edit = focus => {
       const f = h('<form class="incf"><input type="number" inputmode="numeric" min="0" step="1"><span>円</span><button type="submit">保存</button></form>');
       const inp = f.querySelector('input'), btn = f.querySelector('button');
       if (d.income) inp.value = d.income;
@@ -144,7 +146,7 @@ main{padding:4px 12px 40px}
         }).catch(() => { btn.disabled = false; });
       });
       box.appendChild(f);
-      inp.focus();
+      if (focus) inp.focus();
     };
     show();
     card.appendChild(box);
@@ -205,7 +207,7 @@ main{padding:4px 12px 40px}
     // 年(2026-12-16 伊東さん):Google側の year がなければ(古いキャッシュ)、今日の年から出す
     const nowY = Number(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 4)), nowM = Number(new Date(Date.now() + 9 * 3600e3).toISOString().slice(5, 7));
     const year = d.year || (d.month > nowM ? nowY - 1 : nowY);
-    document.getElementById('ttl').textContent = year + '年' + d.month + '月のグラフ';
+    document.getElementById('ttl').textContent = d.month + '月のグラフ'; // 年は出さない(2026-12-16 伊東さん「うざい」)
     main.innerHTML = '';
 
     // いつも上に出す:今月の合計・目標・手取りの残り
@@ -223,7 +225,7 @@ main{padding:4px 12px 40px}
     const ratio = h('<div class="view on" data-v="ratio"><div class="card"></div></div>');
     const rc = ratio.firstElementChild;
     if (!items.length) rc.appendChild(h('<div class="msg">まだ今月の記録がありません。</div>'));
-    else drawRatio(rc, items, total, year + '年' + d.month + '月', d.detail, color);
+    else drawRatio(rc, items, total, d.month, d.detail, color);
     main.appendChild(ratio);
 
     // 推移:棒グラフ(6か月)
@@ -243,9 +245,9 @@ main{padding:4px 12px 40px}
       requestAnimationFrame(() => requestAnimationFrame(() => { r.setAttribute('y', y(t.total)); r.setAttribute('height', Math.max(H - bottom - y(t.total), 0)); }));
       el('text', { x: x + w / 2, y: y(t.total) - 6, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': last ? 700 : 400, fill: '#134E4A' }, svg2).textContent = t.total ? man(t.total) : '';
       el('text', { x: x + w / 2, y: H - 10, 'text-anchor': 'middle', 'font-size': 12, fill: '#5B7F7C' }, svg2).textContent = t.m + '月';
-      // 年は一番左の棒と1月の棒だけ、月の上に小さく(2026-12-16 伊東さん)
+      // 年は年が変わる1月の棒だけ、月の上に小さく(2026-12-16 伊東さん)
       const ty = t.y || (t.m > d.month ? year - 1 : year);
-      if (i === 0 || t.m === 1) el('text', { x: x + w / 2, y: H - 25, 'text-anchor': 'middle', 'font-size': 10, fill: '#5B7F7C' }, svg2).textContent = ty + '年';
+      if (t.m === 1) el('text', { x: x + w / 2, y: H - 25, 'text-anchor': 'middle', 'font-size': 10, fill: '#5B7F7C' }, svg2).textContent = ty + '年';
     });
     if (d.goal) {
       el('line', { x1: left, x2: W - right, y1: y(d.goal), y2: y(d.goal), stroke: '#E4BF44', 'stroke-width': 2, 'stroke-dasharray': '5 4' }, svg2);
@@ -391,7 +393,9 @@ main{padding:4px 12px 40px}
         box.innerHTML = '';
         if (!r || r.error) throw new Error();
         const its = Object.keys(r.now).map(k => ({ k, v: r.now[k] })).filter(z => z.v > 0).sort((a, b) => b.v - a.v);
-        drawRatio(box, its, its.reduce((s, z) => s + z.v, 0), ml(x.y, x.m), r.detail, color);
+        // 今年ではない月だけ年を出す(去年の同じ月と見分けるため)
+        const thisY = Number(new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 4));
+        drawRatio(box, its, its.reduce((s, z) => s + z.v, 0), Number(x.y) !== thisY ? ml(x.y, x.m) : x.m, r.detail, color);
       }).catch(() => { box.innerHTML = '<div class="msg">読み込めませんでした。もう一度お試しください。</div>'; });
     };
     openMonths = showList;
