@@ -84,7 +84,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
   const WD = '日月火水木金土';
   const dayLabel = s => { const d = new Date(s + 'T00:00:00+09:00'); return (d.getMonth() + 1) + '月' + d.getDate() + '日(' + WD[d.getDay()] + ')'; };
   let idt = '', cats = [], color = {}, current = null;
-  const byKey = {}; // 同じ記録が「いま記録した分」と日付の両方に出るので、まとめて変える
+  const byKey = {}; // 同じ記録をまとめて変える
   const toastEl = document.getElementById('toast');
   let tt;
   const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2800); };
@@ -136,9 +136,12 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     if (UP) return; // 写真を選ぶ画面では、選んだ分だけを出す
     list.innerHTML = '';
     if (!d.rows.length && !d.latest.length) return fail('まだ記録がありません。レシートの写真を送ってみてね。');
-    if (q.get('latest') && d.latest.length) section('いま記録した分', 'new', d.latest);
+    // 最後に送った分を一番上に出し、その記録は下の日付ごとの一覧には出さない(同じものが2回並ぶと二重に入ったように見えるため、2026-12-16)
+    const top = q.get('latest') ? d.latest : [];
+    if (top.length) section('直近に記録した分', 'new', top);
+    const inTop = {}; top.forEach(r => { inTop[r.k] = 1; });
     const byDay = {};
-    d.rows.forEach(r => { (byDay[r.date] = byDay[r.date] || []).push(r); });
+    d.rows.filter(r => !inTop[r.k]).forEach(r => { (byDay[r.date] = byDay[r.date] || []).push(r); });
     Object.keys(byDay).sort().reverse().forEach(k => section(dayLabel(k), 'day', byDay[k]));
   };
 
