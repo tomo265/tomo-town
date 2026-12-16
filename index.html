@@ -45,6 +45,10 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
   const fail = () => { msg.textContent = 'このページは開けませんでした。TOMOのトークの「TOMOのいろ」から開いてください。'; };
   const ENV = new URLSearchParams(location.search).get('env'); const LIFF_ID = ENV === 'review' ? '2013183942-Fgqfs0u3' : ENV === 'dev' ? '2013183941-EjFmxUxr' : '2013183943-3f6pJHzI';
   const key = new URLSearchParams(location.search).get('town') || '';
+  // 「直す」「グラフ」などから開いたとき、LINEはいったんこの入口のページを開いてから行き先へ切り替える。そのあいだは町を出さない(2026-12-16、一瞬町が見えるため)
+  const ST = new URLSearchParams(location.search).get('liff.state') || '';
+  const GOING = !!ST && !/^\/?(index\.html)?([?#]|$)/.test(ST);
+  if (GOING) msg.textContent = '';
   // 鍵付きのボタンから来たら鍵で、リッチメニュー(LIFF)から来たらLINEのIDトークンで、町のデータを取りに行く
   // 10秒待っても返事がなければ、もう一度取りに行く(最大2回)。iPhoneのLINEで接続が途中で切れることがあるため(2026-12-16)
   const fetchT = u => { const go = n => { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 10000); return fetch(u + '&_t=' + Date.now() + '_' + n, { cache: 'no-store', signal: ac.signal }).then(r => { clearTimeout(tm); return r.json(); }).catch(e => { clearTimeout(tm); if (n >= 2) throw e; return new Promise(ok => setTimeout(ok, 500)).then(() => go(n + 1)); }); }; return go(0); };
@@ -57,6 +61,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
       document.head.appendChild(sc);
     }).then(() => liff.init({ liffId: LIFF_ID })).then(() => {
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); }
+      if (GOING) return new Promise(() => {}); // 行き先の画面へ切り替わるので、町は取りに行かない
       const idt = liff.getIDToken();
       if (!idt) throw new Error('no token');
       return fetchT(API + '?json=1&idt=' + encodeURIComponent(idt));
@@ -106,7 +111,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
     if (window.tomoArrive) window.tomoArrive(d.count, d.month);
   };
   // 顔や飾りの絵(下のファイル)を読み込んでから、前回の町を出す
-  document.addEventListener('DOMContentLoaded', () => { if (shown) return; try { const c = localStorage.getItem(LS); const d0 = c && JSON.parse(c); if (d0 && typeof d0.svg === 'string') show(Object.assign(d0, { guide: false })); } catch (e) {} });
+  document.addEventListener('DOMContentLoaded', () => { if (shown || GOING) return; try { const c = localStorage.getItem(LS); const d0 = c && JSON.parse(c); if (d0 && typeof d0.svg === 'string') show(Object.assign(d0, { guide: false })); } catch (e) {} });
   getData().then(d => {
     if (!d || d.error || typeof d.svg !== 'string') { if (!shown) fail(); return; }
     show(d);
