@@ -100,6 +100,8 @@ main{padding:4px 12px 40px}
 <script>
 {
   const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
+  // 通信が失敗したら、少し待ってもう一度送る(最大2回)。iPhoneのLINEで、しばらく使っていない接続を使い回すと失敗することがあるため(2026-12-16)
+  const fetchR = (u, o) => { const go = n => fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now() + '_' + n, Object.assign({ cache: 'no-store' }, o || {})).catch(e => { if (n >= 2) throw e; return new Promise(ok => setTimeout(ok, 500 * (n + 1))).then(() => go(n + 1)); }); return go(0); };
   const q = new URLSearchParams(location.search);
   const ENV = q.get('env');
   const LIFF_ID = ENV === 'review' ? '2013183942-Fgqfs0u3' : ENV === 'dev' ? '2013183941-EjFmxUxr' : '2013183943-3f6pJHzI';
@@ -114,7 +116,7 @@ main{padding:4px 12px 40px}
   // 収入:入れたい人だけ。押すとその場で入れられる/変えられる(0で消す)
   let IDT = '', openMonths = null, idtOk;
   const idtP = new Promise(ok => { idtOk = ok; });
-  const api = (act, extra) => idtP.then(() => fetch(API + '?json=1&act=' + act + (extra || '') + '&idt=' + encodeURIComponent(IDT))).then(r => r.json());
+  const api = (act, extra) => idtP.then(() => fetchR(API + '?json=1&act=' + act + (extra || '') + '&idt=' + encodeURIComponent(IDT))).then(r => r.json());
   const incomeRow = (card, d) => {
     const box = h('<div class="inc"></div>');
     const show = () => {
@@ -133,7 +135,7 @@ main{padding:4px 12px 40px}
         ev.preventDefault();
         const v = Math.max(0, Math.round(Number(inp.value) || 0));
         btn.disabled = true;
-        fetch(API + '?json=1&act=income&v=' + v + '&idt=' + encodeURIComponent(IDT)).then(r => r.json()).then(r => {
+        fetchR(API + '?json=1&act=income&v=' + v + '&idt=' + encodeURIComponent(IDT)).then(r => r.json()).then(r => {
           if (r && r.ok) { d.income = r.income || null; shown = ''; show(d); } else btn.disabled = false;
         }).catch(() => { btn.disabled = false; });
       });
@@ -420,7 +422,7 @@ main{padding:4px 12px 40px}
       const idt = liff.getIDToken();
       if (!idt) throw new Error('no token');
       IDT = idt; idtOk();
-      return fetch(API + '?json=1&act=charts&idt=' + encodeURIComponent(idt)).then(r => r.json());
+      return fetchR(API + '?json=1&act=charts&idt=' + encodeURIComponent(idt)).then(r => r.json());
     }).then(d => {
       if (!d || d.error || !d.cats) return shown ? null : fail();
       show(d);

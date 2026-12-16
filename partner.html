@@ -56,6 +56,8 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
 <script>
 {
   const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
+  // 通信が失敗したら、少し待ってもう一度送る(最大2回)。iPhoneのLINEで、しばらく使っていない接続を使い回すと失敗することがあるため(2026-12-16)
+  const fetchR = (u, o) => { const go = n => fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now() + '_' + n, Object.assign({ cache: 'no-store' }, o || {})).catch(e => { if (n >= 2) throw e; return new Promise(ok => setTimeout(ok, 500 * (n + 1))).then(() => go(n + 1)); }); return go(0); };
   const q = new URLSearchParams(location.search);
   const ENV = q.get('env');
   const LIFF_ID = ENV === 'review' ? '2013183942-Fgqfs0u3' : ENV === 'dev' ? '2013183941-EjFmxUxr' : '2013183943-3f6pJHzI';
@@ -110,13 +112,15 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
           g.appendChild(b);
         });
       } else {
-        // 着せ替え:持っている物だけ選べる。持っていない物は🔒(ごほうびでもらえる)
+        // 着せ替え:持っている物だけ選べる
         const k = tab;
         const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'none' + (wear[k] < 0 ? ' on' : ''); nb.textContent = 'なし';
         nb.addEventListener('click', () => { wear[k] = -1; mark(g, nb); drawHero(); });
         g.appendChild(nb);
+        // 持っている物だけ並べる。持っていない物は見せない(ごほうびのときに3つだけ初めて出る、2026-12-16 伊東さん)
         A[k].forEach((_, i) => {
           const has = own.has(k + i);
+          if (!has) return;
           const b = document.createElement('button'); b.type = 'button';
           const d = { h: -1, w: -1, o: -1 }; d[k] = i;
           b.innerHTML = tomo(color, face, '', { h: '35 -32 130 130', w: '40 85 120 120', o: '95 35 110 120' }[k], d) + (has ? '' : '<span class="lk">🔒</span>');
@@ -136,7 +140,7 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
     const save = bar.querySelector('button');
     save.addEventListener('click', () => {
       save.disabled = true;
-      fetch(API + '?json=1&act=psave&idt=' + encodeURIComponent(idt) + '&n=' + encodeURIComponent(inp.value) + '&f=' + face + '&c=' + encodeURIComponent(cat || '') + '&h=' + wear.h + '&w=' + wear.w + '&o=' + wear.o)
+      fetchR(API + '?json=1&act=psave&idt=' + encodeURIComponent(idt) + '&n=' + encodeURIComponent(inp.value) + '&f=' + face + '&c=' + encodeURIComponent(cat || '') + '&h=' + wear.h + '&w=' + wear.w + '&o=' + wear.o)
         .then(r => r.json()).then(r => {
           if (!r || !r.ok) throw new Error();
           toast('保存しました');
@@ -162,7 +166,7 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); }
       idt = liff.getIDToken();
       if (!idt) throw new Error('no token');
-      return fetch(API + '?json=1&act=partner&idt=' + encodeURIComponent(idt)).then(r => r.json());
+      return fetchR(API + '?json=1&act=partner&idt=' + encodeURIComponent(idt)).then(r => r.json());
     }).then(d => {
       if (!d || d.error) return fail();
       if (d.none) return fail('相棒は、レシートを1枚送ると生まれるよ。');
