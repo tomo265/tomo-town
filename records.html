@@ -73,7 +73,8 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
 {
   const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
   // 通信が失敗したら、少し待ってもう一度送る(最大2回)。iPhoneのLINEで、しばらく使っていない接続を使い回すと失敗することがあるため(2026-12-16)
-  const fetchR = (u, o) => { const go = n => fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now() + '_' + n, Object.assign({ cache: 'no-store' }, o || {})).catch(e => { if (n >= 2) throw e; return new Promise(ok => setTimeout(ok, 500 * (n + 1))).then(() => go(n + 1)); }); return go(0); };
+  let tries = []; // 失敗までにかかった時間(原因を見分けるため、2026-12-16)
+  const fetchR = (u, o) => { const go = n => { const t0 = Date.now(); return fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now() + '_' + n, Object.assign({ cache: 'no-store' }, o || {})).catch(e => { tries.push(Date.now() - t0); if (n >= 2) throw e; return new Promise(ok => setTimeout(ok, 500 * (n + 1))).then(() => go(n + 1)); }); }; return go(0); };
   const q = new URLSearchParams(location.search);
   const ENV = q.get('env');
   const LIFF_ID = ENV === 'review' ? '2013183942-Fgqfs0u3' : ENV === 'dev' ? '2013183941-EjFmxUxr' : '2013183943-3f6pJHzI';
@@ -97,6 +98,18 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
   const callA = q => { const s = SID; return fetchR(API + '?json=1&' + q + '&' + authQ()).then(r => r.json()).then(d => { if (s && d && d.error === 'notfound') { SID = ''; return callA(q); } if (d && d.sid) SID = d.sid; return d; }); };
   const call = params => callA(String(new URLSearchParams(params)));
   let sessP = Promise.resolve();
+  const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+  const imgSend = params => { const im = new Image(); im.src = API + '?json=1&' + String(new URLSearchParams(Object.assign({}, params, { via: 'img' }))) + '&' + authQ() + '&_t=' + Date.now(); };
+  const callSave = (params, check) => {
+    tries = [];
+    return call(params).catch(e => {
+      const info = params.act + ' ms=' + tries.join(',') + ' sid=' + (SID ? 1 : 0) + ' online=' + navigator.onLine + ' ' + errText(e);
+      imgSend(params);
+      // 届いたかは、一覧を読み直して確かめる(最大3回)
+      const look = n => sleep(n ? 2500 : 2000).then(() => call({ act: 'list' })).then(d => { const hit = check(d); if (hit) return hit; if (n >= 2) throw e; return look(n + 1); }, err => { if (n >= 2) throw e; return look(n + 1); });
+      return look(0).then(hit => { clog('save img ok ' + info); return hit; }, er => { clog('save img ng ' + info); throw er; });
+    });
+  };
 
   const paint = (chip, cat) => { chip.textContent = cat; chip.style.backgroundColor = color[cat] || '#D9E4E3'; };
   const rowEl = r => {
@@ -209,7 +222,11 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     const old = cur.r.cat, oldKey = cur.r.k, same = byKey[oldKey] || [cur];
     same.forEach(x => { x.r.cat = c; paint(x.chip, c); });
     cur.chip.classList.remove('flash'); void cur.chip.offsetWidth; cur.chip.classList.add('flash');
-    readyP.then(() => sessP).then(() => call({ act: 'set', k: oldKey, c: cats.indexOf(c) })).then(res => {
+    const pre = oldKey.split('|').slice(0, 2).join('|') + '|';
+    readyP.then(() => sessP).then(() => callSave({ act: 'set', k: oldKey, c: cats.indexOf(c) }, d => {
+      const x = d && (d.rows || []).concat(d.latest || []).filter(r => r.k.indexOf(pre) === 0 && r.cat === c)[0];
+      return x ? { ok: true, k: x.k, msg: (cur.r.store ? '「' + cur.r.store + '」を' : '') + c + 'に変えました' } : null;
+    })).then(res => {
       if (!res || !res.ok) throw new Error('set ' + JSON.stringify(res));
       same.forEach(x => { x.r.k = res.k; });
       delete byKey[oldKey]; byKey[res.k] = same;
