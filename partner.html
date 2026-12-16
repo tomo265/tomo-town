@@ -16,7 +16,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 12px}
 .top{flex:none;display:flex;gap:10px;align-items:center;background:#fff;border-radius:16px;padding:10px 14px;margin-top:8px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
 .top .hero svg{width:96px;height:96px;display:block}
 .top .nm{flex:1;min-width:0}
-.faces{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:#fff;border-radius:16px;padding:12px 12px 100px;margin-top:10px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
+.faces{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;background:#fff;border-radius:16px;padding:12px 12px 100px;margin-top:8px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
 .card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
 .hero svg .bob{animation:bob 2.4s ease-in-out infinite;transform-box:fill-box;transform-origin:center bottom}
 @keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
@@ -32,6 +32,16 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
 .bar button{width:100%;border:0;background:var(--teal);color:#fff;border-radius:999px;padding:14px;font:700 16px inherit;cursor:pointer}
 .bar button:disabled{opacity:.6}
 .msg{padding:40px 24px;text-align:center;line-height:1.8}
+.seg{flex:none;display:flex;gap:4px;background:#fff;border-radius:999px;padding:4px;margin-top:10px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
+.seg button{flex:1;border:0;background:none;border-radius:999px;padding:9px 2px;font:600 14px inherit;color:var(--sub);cursor:pointer}
+.seg button.on{background:var(--teal);color:#fff}
+.grid button.lock{opacity:.35;filter:grayscale(1);cursor:default}
+.grid button .lk{position:absolute;right:4px;bottom:2px;font-size:13px}
+.grid button{position:relative}
+.grid button.none{font:600 13px inherit;color:var(--sub)}
+.cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+.cols button{aspect-ratio:1;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px var(--line);cursor:pointer;min-width:0}
+.cols button.on{box-shadow:0 0 0 3px var(--teal)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
 </style>
@@ -42,6 +52,7 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
 <div id="toast"></div>
 <svg width="0" height="0" style="position:absolute"><defs><g id="tb"><line x1="62" y1="112" x2="44" y2="134" stroke="currentColor" stroke-width="12" stroke-linecap="round"></line><line x1="138" y1="112" x2="156" y2="134" stroke="currentColor" stroke-width="12" stroke-linecap="round"></line><path d="M60 30 H140 V170 L130 180 L120 170 L110 180 L100 170 L90 180 L80 170 L70 180 L60 170 Z" fill="currentColor" stroke="currentColor" stroke-width="8" stroke-linejoin="round"></path></g></defs></svg>
 <script src="faces.js?v=20261215d"></script>
+<script src="acc.js?v=20261216a"></script>
 <script>
 {
   const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
@@ -54,39 +65,78 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
   let tt;
   const toast = t => { toastEl.textContent = t; toastEl.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => toastEl.classList.remove('on'), 2200); };
   const fail = t => { main.innerHTML = ''; const d = document.createElement('div'); d.className = 'msg'; d.textContent = t || 'このページは開けませんでした。TOMOのトークから開いてください。'; main.appendChild(d); };
-  const tomo = (color, n, cls, vb) => '<svg viewBox="' + (vb || '30 -5 140 195') + '"><g' + (cls ? ' class="' + cls + '"' : '') + ' style="color:' + color + '"><use href="#tb"></use>' + (F[n] || '') + '</g></svg>';
+  const A = window.TOMO_ACC || { h: [], w: [], o: [] };
+  // 相棒の絵:体→洋服→顔→頭→持ち物の順に重ねる。d={h,w,o}(-1はなし)
+  const tomo = (color, n, cls, vb, d) => { d = d || {}; const a = (k) => (d[k] >= 0 && A[k][d[k]]) || ''; return '<svg viewBox="' + (vb || '20 -30 180 220') + '"><g' + (cls ? ' class="' + cls + '"' : '') + ' style="color:' + color + '"><use href="#tb"></use>' + a('w') + (F[n] || '') + a('h') + a('o') + '</g></svg>'; };
   let idt = '';
 
   const render = p => {
-    let face = p.face;
+    let face = p.face, color = p.color, cat = p.cat;
+    const wear = { h: p.h >= 0 ? p.h : -1, w: p.w >= 0 ? p.w : -1, o: p.o >= 0 ? p.o : -1 };
+    const own = new Set(p.own || ['h0', 'w0', 'o0']);
     main.innerHTML = '';
-    // 上:相棒の絵と名前(固定)。下:顔の一覧だけがスライドする
+    // 上:相棒の絵と名前(固定)。その下:顔・色・頭・洋服・持ち物の切り替え。一覧だけがスライドする
     const top = document.createElement('div'); top.className = 'top';
     top.innerHTML = '<div class="hero"></div><div class="nm"><label for="nm">名前</label><input id="nm" maxlength="10" autocomplete="off"></div>';
     const hero = top.querySelector('.hero');
-    hero.innerHTML = tomo(p.color, face, 'bob');
+    const drawHero = () => { hero.innerHTML = tomo(color, face, 'bob', null, wear); };
+    drawHero();
     const inp = top.querySelector('input'); inp.value = p.name || '';
-    const faceBox = document.createElement('div'); faceBox.className = 'faces';
-    faceBox.innerHTML = '<label>顔</label><div class="grid"></div>';
-    const grid = faceBox.querySelector('.grid');
-    F.forEach((_, i) => {
-      const b = document.createElement('button'); b.type = 'button'; b.innerHTML = tomo(p.color, i, '', '50 40 100 100');
-      if (i === face) b.className = 'on';
-      b.addEventListener('click', () => {
-        face = i;
-        grid.querySelectorAll('button.on').forEach(x => x.classList.remove('on'));
-        b.classList.add('on');
-        hero.innerHTML = tomo(p.color, face, 'bob');
-      });
-      grid.appendChild(b);
-    });
-    main.append(top, faceBox);
+    const seg = document.createElement('div'); seg.className = 'seg';
+    const TABS = [['face', '顔'], ['color', '色'], ['h', '頭'], ['w', '洋服'], ['o', '持ち物']];
+    seg.innerHTML = TABS.map(x => '<button type="button" data-t="' + x[0] + '">' + x[1] + '</button>').join('');
+    const box = document.createElement('div'); box.className = 'faces';
+    const mark = (wrap, b) => { wrap.querySelectorAll('button.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); };
+    const show = tab => {
+      seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
+      box.innerHTML = ''; box.scrollTop = 0;
+      if (tab === 'color') {
+        const g = document.createElement('div'); g.className = 'cols';
+        (p.colors || []).forEach(c => {
+          const b = document.createElement('button'); b.type = 'button'; b.style.background = c.color; b.setAttribute('aria-label', c.name);
+          if (c.name === cat) b.className = 'on';
+          b.addEventListener('click', () => { cat = c.name; color = c.color; mark(g, b); drawHero(); });
+          g.appendChild(b);
+        });
+        box.appendChild(g);
+        return;
+      }
+      const g = document.createElement('div'); g.className = 'grid';
+      if (tab === 'face') {
+        F.forEach((_, i) => {
+          const b = document.createElement('button'); b.type = 'button'; b.innerHTML = tomo(color, i, '', '50 40 100 100');
+          if (i === face) b.className = 'on';
+          b.addEventListener('click', () => { face = i; mark(g, b); drawHero(); });
+          g.appendChild(b);
+        });
+      } else {
+        // 着せ替え:持っている物だけ選べる。持っていない物は🔒(ごほうびでもらえる)
+        const k = tab;
+        const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'none' + (wear[k] < 0 ? ' on' : ''); nb.textContent = 'なし';
+        nb.addEventListener('click', () => { wear[k] = -1; mark(g, nb); drawHero(); });
+        g.appendChild(nb);
+        A[k].forEach((_, i) => {
+          const has = own.has(k + i);
+          const b = document.createElement('button'); b.type = 'button';
+          const d = { h: -1, w: -1, o: -1 }; d[k] = i;
+          b.innerHTML = tomo(color, face, '', { h: '35 -32 130 130', w: '40 85 120 120', o: '95 35 110 120' }[k], d) + (has ? '' : '<span class="lk">🔒</span>');
+          if (!has) b.classList.add('lock');
+          if (wear[k] === i) b.classList.add('on');
+          if (has) b.addEventListener('click', () => { wear[k] = i; mark(g, b); drawHero(); });
+          g.appendChild(b);
+        });
+      }
+      box.appendChild(g);
+    };
+    seg.querySelectorAll('button').forEach(b => b.addEventListener('click', () => show(b.dataset.t)));
+    main.append(top, seg, box);
+    show('face');
     const bar = document.createElement('div'); bar.className = 'bar';
     bar.innerHTML = '<button type="button">保存</button>';
     const save = bar.querySelector('button');
     save.addEventListener('click', () => {
       save.disabled = true;
-      fetch(API + '?json=1&act=psave&idt=' + encodeURIComponent(idt) + '&n=' + encodeURIComponent(inp.value) + '&f=' + face)
+      fetch(API + '?json=1&act=psave&idt=' + encodeURIComponent(idt) + '&n=' + encodeURIComponent(inp.value) + '&f=' + face + '&c=' + encodeURIComponent(cat || '') + '&h=' + wear.h + '&w=' + wear.w + '&o=' + wear.o)
         .then(r => r.json()).then(r => {
           if (!r || !r.ok) throw new Error();
           toast('保存しました');

@@ -92,6 +92,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
       }
     }
     if (window.tomoFaces) window.tomoFaces();
+    if (window.tomoAcc) window.tomoAcc(document.getElementById('town')); // 相棒の着せ替え
     // 相棒を押すと、名前と顔を変える画面へ
     const pt = document.querySelector('#town .pt');
     if (pt) pt.addEventListener('click', () => { location.href = 'https://miniapp.line.me/' + LIFF_ID + '/partner.html?from=town'; });
@@ -100,6 +101,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
 }
 </script>
 <script src="faces.js?v=20261215d"></script>
+<script src="acc.js?v=20261216a"></script>
 <script src="guide.js?v=20261216a"></script>
 <script src="arrive.js?v=20261215d"></script>
 <script src="bgm.js?v=20261215d"></script>
