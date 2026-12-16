@@ -16,7 +16,6 @@ h1{margin:0 0 12px;font-size:22px}
 p{margin:0 auto 26px;max-width:320px;line-height:1.8;font-size:15px}
 .go{width:100%;max-width:340px;border:0;background:#06C755;color:#fff;border-radius:999px;padding:16px;font-family:inherit;font-weight:700;font-size:17px;cursor:pointer}
 .go:disabled{opacity:.6}
-.done{margin-top:18px;font-weight:700;color:var(--teal);min-height:1.5em}
 </style>
 </head>
 <body>
@@ -45,41 +44,42 @@ p{margin:0 auto 26px;max-width:320px;line-height:1.8;font-size:15px}
     if (!idt) throw new Error('no token');
   });
 
-  // 紹介の画面(2026-12-16):その人専用の招待リンクを、LINEの友だちに送る(シェアターゲットピッカー)
-  const card = url => ({
-    type: 'flex', altText: 'TOMO|写真を送るだけの家計簿',
-    contents: {
-      type: 'bubble',
-      hero: { type: 'image', url: 'https://tomo265.github.io/tomo-town/tomo.png', size: 'md', aspectRatio: '1:1', aspectMode: 'fit', backgroundColor: '#E8F7F4' },
-      body: { type: 'box', layout: 'vertical', spacing: 'sm', contents: [
-        { type: 'text', text: 'TOMO', weight: 'bold', size: 'xl', color: '#134E4A', align: 'center' },
-        { type: 'text', text: '写真を送るだけの家計簿。いっしょに使ってみない？', size: 'sm', color: '#134E4A', wrap: true, align: 'center' },
-      ] },
-      footer: { type: 'box', layout: 'vertical', contents: [
-        { type: 'button', style: 'primary', color: '#0ABAB5', action: { type: 'uri', label: '友だちになる', uri: url } },
-      ] },
-    },
-  });
-  const render = d => {
+  // 紹介の画面(2026-12-16):その人専用の招待リンク入りの文章を、LINEの「送る」画面(line.me/R/share)で友だちに送る
+  // (シェアターゲットピッカーは左上の×で閉じられず使い物にならないのでやめた、伊東さん)
+  // 招待コードは人ごとにずっと同じなので、スマホに覚えておき、2回目からは待たずに使う
+  const KEY = 'tomo_invc_v1';
+  let code = ''; try { code = localStorage.getItem(KEY) || ''; } catch (e) {}
+  let ready = null;
+  const msg = c => '写真を送るだけの家計簿『TOMO』、いっしょに使ってみない？ここから友だちになってね👇\n' + 'https://miniapp.line.me/2013183943-3f6pJHzI/join.html?invc=' + c;
+  const render = () => {
     main.innerHTML = '';
     const w = document.createElement('div'); w.className = 'wrap';
-    w.innerHTML = '<img src="tomo.png" alt=""><h1></h1><p></p><button type="button" class="go"></button><div class="done"></div>';
+    w.innerHTML = '<img src="tomo.png" alt=""><h1></h1><p></p><button type="button" class="go"></button>';
     w.querySelector('h1').textContent = '友だちに紹介';
     w.querySelector('p').textContent = '友だちがTOMOで初めて記録すると、きみの相棒に、招待でしかもらえない飾りが届くよ';
-    const b = w.querySelector('.go'), done = w.querySelector('.done');
+    const b = w.querySelector('.go');
     b.textContent = 'LINEで友だちに送る';
     b.addEventListener('click', () => {
-      if (!window.liff || !liff.isApiAvailable || !liff.isApiAvailable('shareTargetPicker')) { fail(); return; }
       b.disabled = true;
-      liff.shareTargetPicker([card(d.url + d.code)], { isMultiple: true })
-        .then(r => { if (r) done.textContent = '送ったよ！ありがとう'; })
-        .catch(() => {})
-        .then(() => { b.disabled = false; });
+      (code ? Promise.resolve(code) : ready).then(c => {
+        if (!c) { fail(); return; }
+        location.href = 'https://line.me/R/share?text=' + encodeURIComponent(msg(c));
+        setTimeout(() => { b.disabled = false; }, 1500);
+      }).catch(() => fail());
     });
     main.appendChild(w);
   };
   window.tomoInviteRender = render;
-  if (q.get('mock') === null) start().then(() => callA('act=invcode')).then(d => { if (!d || !d.code) return fail(); render(d); }).catch(() => fail());
+  if (q.get('mock') !== null) render();
+  else {
+    // LINEの準備ができたら、すぐに画面を出す。招待コードは裏で受け取る
+    ready = start().then(() => { render(); return callA('act=invcode'); }).then(d => {
+      if (!d || !d.code) return code;
+      code = d.code; try { localStorage.setItem(KEY, code); } catch (e) {}
+      return code;
+    });
+    ready.catch(() => { if (!code) fail(); });
+  }
 }
 </script>
 </body>
