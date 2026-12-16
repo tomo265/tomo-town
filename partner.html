@@ -71,6 +71,10 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
   // 相棒の絵:体→洋服→顔→頭→持ち物の順に重ねる。d={h,w,o}(-1はなし)
   const tomo = (color, n, cls, vb, d) => { d = d || {}; const a = (k) => (d[k] >= 0 && A[k][d[k]]) || ''; return '<svg viewBox="' + (vb || '20 -30 180 220') + '"><g' + (cls ? ' class="' + cls + '"' : '') + ' style="color:' + color + '"><use href="#tb"></use>' + a('w') + (F[n] || '') + a('h') + a('o') + '</g></svg>'; };
   let idt = '';
+  // 保存などの通信には、長い本人確認(IDトークン)ではなく、最初の返事で受け取った短い合言葉を使う。長い通信がiPhoneのLINEで落ちることがあるため(2026-12-16)
+  let SID = '';
+  const authQ = () => SID ? 'sid=' + SID : 'idt=' + encodeURIComponent(idt);
+  const callA = q => { const s = SID; return fetchR(API + '?json=1&' + q + '&' + authQ()).then(r => r.json()).then(d => { if (s && d && d.error === 'notfound') { SID = ''; return callA(q); } if (d && d.sid) SID = d.sid; return d; }); };
 
   const render = p => {
     let face = p.face, color = p.color, cat = p.cat;
@@ -140,8 +144,8 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
     const save = bar.querySelector('button');
     save.addEventListener('click', () => {
       save.disabled = true;
-      fetchR(API + '?json=1&act=psave&idt=' + encodeURIComponent(idt) + '&n=' + encodeURIComponent(inp.value) + '&f=' + face + '&c=' + encodeURIComponent(cat || '') + '&h=' + wear.h + '&w=' + wear.w + '&o=' + wear.o)
-        .then(r => r.json()).then(r => {
+      callA('act=psave&n=' + encodeURIComponent(inp.value) + '&f=' + face + '&c=' + encodeURIComponent(cat || '') + '&h=' + wear.h + '&w=' + wear.w + '&o=' + wear.o)
+        .then(r => {
           if (!r || !r.ok) throw new Error();
           toast('保存しました');
           // 少し見せてから閉じる。「TOMOのいろ」から来たときは、いろに戻る
@@ -166,7 +170,7 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
       if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); }
       idt = liff.getIDToken();
       if (!idt) throw new Error('no token');
-      return fetchR(API + '?json=1&act=partner&idt=' + encodeURIComponent(idt)).then(r => r.json());
+      return callA('act=partner');
     }).then(d => {
       if (!d || d.error) return fail();
       if (d.none) return fail('相棒は、レシートを1枚送ると生まれるよ。');

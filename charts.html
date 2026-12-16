@@ -116,7 +116,11 @@ main{padding:4px 12px 40px}
   // 収入:入れたい人だけ。押すとその場で入れられる/変えられる(0で消す)
   let IDT = '', openMonths = null, idtOk;
   const idtP = new Promise(ok => { idtOk = ok; });
-  const api = (act, extra) => idtP.then(() => fetchR(API + '?json=1&act=' + act + (extra || '') + '&idt=' + encodeURIComponent(IDT))).then(r => r.json());
+  // 保存などの通信には、長い本人確認(IDトークン)ではなく、最初の返事で受け取った短い合言葉を使う。長い通信がiPhoneのLINEで落ちることがあるため(2026-12-16)
+  let SID = '';
+  const authQ = () => SID ? 'sid=' + SID : 'idt=' + encodeURIComponent(IDT);
+  const callA = q => { const s = SID; return fetchR(API + '?json=1&' + q + '&' + authQ()).then(r => r.json()).then(d => { if (s && d && d.error === 'notfound') { SID = ''; return callA(q); } if (d && d.sid) SID = d.sid; return d; }); };
+  const api = (act, extra) => idtP.then(() => callA('act=' + act + (extra || '')));
   const incomeRow = (card, d) => {
     const box = h('<div class="inc"></div>');
     const show = () => {
@@ -135,7 +139,7 @@ main{padding:4px 12px 40px}
         ev.preventDefault();
         const v = Math.max(0, Math.round(Number(inp.value) || 0));
         btn.disabled = true;
-        fetchR(API + '?json=1&act=income&v=' + v + '&idt=' + encodeURIComponent(IDT)).then(r => r.json()).then(r => {
+        api('income', '&v=' + v).then(r => {
           if (r && r.ok) { d.income = r.income || null; shown = ''; show(d); } else btn.disabled = false;
         }).catch(() => { btn.disabled = false; });
       });
@@ -422,7 +426,7 @@ main{padding:4px 12px 40px}
       const idt = liff.getIDToken();
       if (!idt) throw new Error('no token');
       IDT = idt; idtOk();
-      return fetchR(API + '?json=1&act=charts&idt=' + encodeURIComponent(idt)).then(r => r.json());
+      return callA('act=charts');
     }).then(d => {
       if (!d || d.error || !d.cats) return shown ? null : fail();
       show(d);

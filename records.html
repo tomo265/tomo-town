@@ -91,7 +91,12 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
   let stage = 'start';
   const clog = m => { try { fetchR(API + '?act=clog&m=' + encodeURIComponent('records ' + m + ' stage=' + stage + ' only=' + (q.get('open') ? 1 : 0) + ' ua=' + navigator.userAgent.slice(-60))); } catch (e) {} };
   const errText = e => String(e && (e.code || '') + ' ' + (e.message || e));
-  const call = params => fetchR(API + '?json=1&idt=' + encodeURIComponent(idt) + '&' + new URLSearchParams(params)).then(r => r.json());
+  // 保存などの通信には、長い本人確認(IDトークン)ではなく、最初の返事で受け取った短い合言葉を使う。長い通信がiPhoneのLINEで落ちることがあるため(2026-12-16)
+  let SID = '';
+  const authQ = () => SID ? 'sid=' + SID : 'idt=' + encodeURIComponent(idt);
+  const callA = q => { const s = SID; return fetchR(API + '?json=1&' + q + '&' + authQ()).then(r => r.json()).then(d => { if (s && d && d.error === 'notfound') { SID = ''; return callA(q); } if (d && d.sid) SID = d.sid; return d; }); };
+  const call = params => callA(String(new URLSearchParams(params)));
+  let sessP = Promise.resolve();
 
   const paint = (chip, cat) => { chip.textContent = cat; chip.style.backgroundColor = color[cat] || '#D9E4E3'; };
   const rowEl = r => {
@@ -178,7 +183,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     const st = eStore.value.trim(), am = amtOf(eAmt.value);
     if (!(am > 0 && am < 1e8)) { toast('金額は数字で入れてね'); return Promise.reject(new Error('amount')); }
     const oldKey = cur.r.k, same = byKey[oldKey] || [cur];
-    return readyP.then(() => call({ act: 'edit', k: oldKey, s: st, a: am })).then(res => {
+    return readyP.then(() => sessP).then(() => call({ act: 'edit', k: oldKey, s: st, a: am })).then(res => {
       if (!res || !res.ok) throw new Error('edit ' + JSON.stringify(res));
       same.forEach(x => { x.r.store = res.store; x.r.amount = res.amount; x.r.k = res.k; if (x.st) x.st.textContent = (x.r.warn ? '⚠️要確認 ' : '') + (res.store || '(お店なし)'); if (x.am) x.am.textContent = yen(res.amount); });
       delete byKey[oldKey]; byKey[res.k] = same;
@@ -204,7 +209,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     const old = cur.r.cat, oldKey = cur.r.k, same = byKey[oldKey] || [cur];
     same.forEach(x => { x.r.cat = c; paint(x.chip, c); });
     cur.chip.classList.remove('flash'); void cur.chip.offsetWidth; cur.chip.classList.add('flash');
-    readyP.then(() => call({ act: 'set', k: oldKey, c: cats.indexOf(c) })).then(res => {
+    readyP.then(() => sessP).then(() => call({ act: 'set', k: oldKey, c: cats.indexOf(c) })).then(res => {
       if (!res || !res.ok) throw new Error('set ' + JSON.stringify(res));
       same.forEach(x => { x.r.k = res.k; });
       delete byKey[oldKey]; byKey[res.k] = same;
@@ -217,7 +222,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     const cur = current; if (!cur) return;
     if (!confirm('「' + (cur.r.store || '(お店なし)') + '　' + yen(cur.r.amount) + '」を削除しますか？')) return;
     closeSheet();
-    readyP.then(() => call({ act: 'del', k: cur.r.k })).then(res => {
+    readyP.then(() => sessP).then(() => call({ act: 'del', k: cur.r.k })).then(res => {
       if (!res || !res.ok) throw new Error();
       (byKey[cur.r.k] || [cur]).forEach(x => { if (!x.row) return; x.row.classList.add('gone'); setTimeout(() => x.row.remove(), 260); });
       toast('削除しました。');
@@ -327,6 +332,8 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     idt = liff.getIDToken();
     if (!idt) throw new Error('no token');
     stage = 'ready';
+    // トークのラベルから開いたとき(一覧を読まない)は、先に合言葉だけ受け取っておく
+    if (onlyShown) sessP = call({ act: 'session' }).catch(() => {});
     ready();
     return onlyShown ? null : call({ act: 'list' });
   }).then(d => {
