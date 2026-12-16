@@ -107,6 +107,57 @@
     };
     requestAnimationFrame(step);
   }
+  // 相棒:地面を歩き回り、立ち止まると仲間と同じ動き(8種類)と小技(4種類)をランダムにする。表情はまばたきだけ(2026-12-16 伊東さん)
+  var wanderOn = false;
+  function wander() {
+    if (wanderOn) return;
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var pt = document.querySelector('#town .pt'); if (!pt) return;
+    var body = pt.querySelector('.b1'), inner = body && body.parentNode;
+    if (!body || !inner) return;
+    var m = (inner.getAttribute('transform') || '').match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/);
+    if (!m) return;
+    wanderOn = true;
+    body.style.animation = 'none';
+    var cx = +m[1] + 30;                     // 相棒の真ん中(画面の座標)
+    var pad = pt.querySelector('rect[rx="13"]') ? 86 : 48; // ごほうびの吹き出しがあるときは、吹き出しが切れない範囲
+    var minX = pad - cx, maxX = 390 - pad - cx;    // 画面の端に出ない範囲で左右に歩く
+    var X = 0, target = 0, mode = 'idle', until = performance.now() + 1500, mv = IDLE[0], ph = 0, trick = null;
+    var pick = function (now) {
+      if (Math.random() < 0.55) { mode = 'walk'; var d = (60 + Math.random() * 140) * (Math.random() < 0.5 ? -1 : 1); target = Math.max(minX, Math.min(maxX, X + d)); if (Math.abs(target - X) < 30) target = X - d * 0.6; target = Math.max(minX, Math.min(maxX, target)); }
+      else { mode = 'idle'; until = now + 2500 + Math.random() * 3500; mv = IDLE[Math.floor(Math.random() * IDLE.length)]; ph = Math.random() * 6.28; trick = null; }
+    };
+    var nextTrick = performance.now() + 1800;
+    // まばたき:相棒の目だけ、2〜5秒ごと
+    var bl = function () { var e = pt.querySelector('.ey'); if (e) { e.setAttribute('transform', 'translate(0 80) scale(1 0.12) translate(0 -80)'); setTimeout(function () { e.removeAttribute('transform'); }, 140); } setTimeout(bl, 2000 + Math.random() * 3000); };
+    setTimeout(bl, 1200);
+    var last = performance.now();
+    var step = function (now) {
+      var dt = Math.min(0.05, (now - last) / 1000); last = now;
+      var t = now / 1000, v = { r: 0, dx: 0, dy: 0, k: 1, sx: 1, sy: 1 };
+      if (mode === 'walk') {
+        var dir = target > X ? 1 : -1;
+        X += dir * 55 * dt;
+        if ((dir > 0 && X >= target) || (dir < 0 && X <= target)) { X = target; pick(now); }
+        v.dy = -Math.abs(Math.sin(t * 9)) * 22;          // てくてく弾む
+        v.r = 5 * Math.sin(t * 9);                        // 左右にゆれる
+      } else {
+        var w = mv(t * 1.1, ph);
+        v.r = (w.r || 0) * 0.7; v.dx = (w.dx || 0) * 2; v.dy = -Math.abs(w.dy || 0) * 2; if (w.k !== undefined) v.k = w.k; v.sx = w.sx || 1; v.sy = w.sy || 1;
+        if (!trick && now > nextTrick) { trick = { f: TRICKS[Math.floor(Math.random() * TRICKS.length)], t0: now, d: 1100 }; nextTrick = now + 2200 + Math.random() * 2500; }
+        if (trick) {
+          var q = (now - trick.t0) / trick.d;
+          if (q >= 1) trick = null;
+          else { var tw = trick.f(q); if (tw.r !== undefined) v.r += tw.r; if (tw.dy !== undefined) v.dy += tw.dy * 2.6; if (tw.k !== undefined) v.k = tw.k; }
+        }
+        if (now > until && !trick) pick(now);
+      }
+      pt.setAttribute('transform', 'translate(' + X.toFixed(1) + ' 0)');
+      body.setAttribute('transform', 'translate(' + v.dx.toFixed(1) + ' ' + v.dy.toFixed(1) + ') rotate(' + v.r.toFixed(1) + ' 100 120) translate(100 190) scale(' + (v.k * v.sx).toFixed(3) + ' ' + v.sy.toFixed(3) + ') translate(-100 -190)');
+      requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
   window.tomoArrive = function (count, month) {
     var els = Array.prototype.slice.call(document.querySelectorAll('#town .f'));
     // 並んでいる仲間のゆれ方を一匹ずつ変える(速さ・向き・始まり)
@@ -119,6 +170,7 @@
     });
     idle(els);
     blink();
+    wander();
     var seen = 0;
     try {
       var k = 'tomo_seen_' + month;
