@@ -44,6 +44,15 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
 .cols button.on{box-shadow:0 0 0 3px var(--teal)}
 #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
+.gift{position:fixed;inset:0;background:rgba(19,78,74,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:20px}
+.gift .box{background:#fff;border-radius:20px;padding:18px 14px 16px;width:100%;max-width:380px;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+.gift h2{margin:2px 0 14px;font-size:18px}
+.gift .opts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.gift .opts button{border:2px solid var(--line);background:var(--mint);border-radius:16px;padding:6px 4px 8px;cursor:pointer;min-width:0;font:600 12px inherit;color:var(--ink);transition:transform .12s}
+.gift .opts button:active{transform:scale(.94)}
+.gift .opts button:disabled{opacity:.5}
+.gift .opts svg{width:100%;aspect-ratio:1;display:block}
+.gift .opts span{display:block;margin-top:4px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -156,7 +165,38 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
         })
         .catch(() => { toast('保存できませんでした。もう一度お試しください。'); save.disabled = false; });
     });
+    document.querySelectorAll('.bar').forEach(x => x.remove());
     document.body.appendChild(bar);
+    if (p.gift && p.gift.length) showGift(p);
+  };
+  // ごほうび(2026-12-16):まだ持っていない飾りが3つ出て、1つ選ぶ。選んだ物はその場で相棒に付ける。開き直しても同じ3つ
+  const NM = window.TOMO_ACC_NAMES || { h: [], w: [], o: [] };
+  const VB = { h: '35 -32 130 130', w: '40 85 120 120', o: '95 35 110 120' };
+  const showGift = p => {
+    document.querySelectorAll('.gift').forEach(x => x.remove());
+    const ov = document.createElement('div'); ov.className = 'gift';
+    const box = document.createElement('div'); box.className = 'box';
+    const h = document.createElement('h2'); h.textContent = '好きな飾りを1つ選んでね';
+    const opts = document.createElement('div'); opts.className = 'opts';
+    p.gift.forEach(x => {
+      const k = x[0], n = Number(x.slice(1));
+      const d = { h: -1, w: -1, o: -1 }; d[k] = n;
+      const b = document.createElement('button'); b.type = 'button';
+      b.innerHTML = tomo(p.color, p.face, '', VB[k], d);
+      const nm = document.createElement('span'); nm.textContent = (NM[k] && NM[k][n]) || ''; b.appendChild(nm);
+      b.addEventListener('click', () => {
+        opts.querySelectorAll('button').forEach(y => { y.disabled = true; });
+        callA('act=gift&gpick=' + x).then(r => {
+          if (!r || !r.ok) throw new Error();
+          ov.remove();
+          p.own = r.own; p[k] = n; p.gift = r.next;
+          render(p);
+          toast(((NM[k] && NM[k][n]) || '飾り') + 'をもらったよ！');
+        }).catch(() => { toast('うまく受け取れませんでした。もう一度お試しください。'); opts.querySelectorAll('button').forEach(y => { y.disabled = false; }); });
+      });
+      opts.appendChild(b);
+    });
+    box.append(h, opts); ov.appendChild(box); document.body.appendChild(ov);
   };
   window.tomoPartnerRender = render;
 
