@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通信のテスト</title>
+<style>body{font-family:-apple-system,sans-serif;margin:0;padding:20px;color:#134E4A;background:#F3F8F8}button{font-size:18px;padding:14px 28px;border:0;border-radius:999px;background:#0ABAB5;color:#fff}li{font-size:14px;margin:4px 0}</style>
+</head><body>
+<h2>通信のテスト</h2>
+<button id="go" type="button" disabled>はじめる</button>
+<ol id="out"></ol>
+<script>
+// 確認用(2026-12-16):保存の通信が落ちる原因を調べる。中身を1つずつ変えた通信を送り、届いたかを画面ログで見る。記録は変えない
+{
+  const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
+  const out = document.getElementById('out'), go = document.getElementById('go');
+  const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+  let idt = '', sid = '';
+  const send = (name, params) => {
+    const t0 = Date.now();
+    const u = API + '?' + String(new URLSearchParams(params)) + '&_t=' + Date.now();
+    return fetch(u, { cache: 'no-store' }).then(r => r.text()).then(t => { const ms = Date.now() - t0; try { const d = JSON.parse(t); if (d.sid) sid = d.sid; } catch (e) {} return name + ':ok' + ms; }, e => name + ':NG' + (Date.now() - t0));
+  };
+  const show = t => { const li = document.createElement('li'); li.textContent = t; out.appendChild(li); };
+  const K = '1|1|' + encodeURIComponent('住宅');
+  new Promise((ok, ng) => { const sc = document.createElement('script'); sc.src = 'https://static.line-scdn.net/liff/edge/2/sdk.js'; sc.onload = ok; sc.onerror = ng; document.head.appendChild(sc); })
+    .then(() => liff.init({ liffId: '2013183943-3f6pJHzI' }))
+    .then(() => { if (!liff.isLoggedIn()) { liff.login({ redirectUri: location.href }); return new Promise(() => {}); } idt = liff.getIDToken() || ''; go.disabled = false; })
+    .catch(e => show('LINEの準備に失敗 ' + e));
+  go.addEventListener('click', async () => {
+    go.disabled = true;
+    const res = [];
+    const run = async (name, params) => { const r = await send(name, params); res.push(r); show(r); await sleep(1200); };
+    await run('s0', { json: '1', act: 'session', idt: idt });           // 合言葉をもらう(最初の通信)
+    await run('v1', { act: 'clog', m: 'diag v1 base' });
+    await run('v2', { json: '1', act: 'clog', m: 'diag v2 json' });
+    await run('v3', { act: 'clog', m: 'diag v3 k', k: K });
+    await run('v4', { act: 'clog', m: 'diag v4 c', c: '2' });
+    await run('v5', { act: 'clog', m: 'diag v5 sid', sid: sid });
+    await run('v6', { act: 'clog', m: 'diag v6 idt', idt: idt });
+    await run('v7', { json: '1', act: 'clog', m: 'diag v7 all', k: K, c: '2', sid: sid });
+    await run('v8', { json: '1', act: 'list', sid: sid });                  // 読むだけ
+    await run('v9', { json: '1', act: 'set', k: K, c: '2', sid: sid });    // ない記録なので何も変わらない
+    await run('v10', { json: '1', act: 'set', k: K, c: '2', idt: idt });
+    await run('v11', { json: '1', act: 'session', sid: sid });
+    await run('v12', { act: 'clog', m: 'diag v12 base again' });
+    const sum = await send('sum', { act: 'clog', m: 'diag result ' + res.join(' ') });
+    show(sum); show('おわりました');
+  });
+}
+</script>
+</body></html>
