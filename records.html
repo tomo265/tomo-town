@@ -245,7 +245,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
   try {
     const s = localStorage.getItem(LS); const d0 = s && JSON.parse(s);
     if (ONLY) { if (d0 && Array.isArray(d0.cats)) d0.cats.forEach(x => { color[x.name] = x.color; }), cats = d0.cats.map(x => x.name); }
-    else if (d0 && Array.isArray(d0.rows)) { list.style.pointerEvents = 'none'; show(Object.assign({}, d0, { latest: [] })); }
+    // 一覧は、前回の分を先に出さず、新しい記録が届いてから一度だけ出す(途中で入れ替わるのが嫌、2026-12-16 伊東さん)
   } catch (e) {}
   // トークのラベルから開いたとき:リンクにお店の名前があれば、記録が届くのを待たずに出す
   const FALLBACK = ['住宅','水道・光熱費','通信費','保険','税・社会保障','食費','日用品','衣服・美容','健康・医療','交通費','自動車','趣味・娯楽','交際費','教養・教育','その他'];
