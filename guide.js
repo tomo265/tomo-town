@@ -42,7 +42,7 @@ window.tomoGuide = (opt) => {
     t.innerHTML = lines[i];
     row.innerHTML = '';
     if (i < lines.length - 1) { row.append(btn('とばす', 'skip', close), btn('つぎへ', 'next', () => { i++; show(); })); }
-    else if (!opt.partner && opt.go) row.append(btn('相棒をつくる', 'next', () => { close(); opt.go(); }));
+    else if (!opt.partner && opt.go) row.append(btn('とばす', 'skip', close), btn('相棒をつくる', 'next', () => { close(); opt.go(); })); // 審査の人が「TOMOのいろ」に戻れなかったため、とばすも出す(2026-12-17)
     else row.append(btn('はじめる', 'next', close));
     dots.innerHTML = lines.map((_, k) => k === i ? '<b>●</b>' : '●').join('');
     bub.style.animation = 'none'; void bub.offsetWidth; bub.style.animation = '';
