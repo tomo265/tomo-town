@@ -421,11 +421,9 @@ main{padding:4px 12px 40px}
     render(d);
     shown = s;
     if (cur) cur.click();
-    try { localStorage.setItem(LS, s); } catch (e) {}
+    // 前回の数字を先に出すのはやめた(2026-12-21):読み込みが2回に見え、入力中の収入が消えるため。古い保存分は消す
+    try { localStorage.removeItem(LS); } catch (e) {}
   };
-  if (q.get('mock') === null) {
-    try { const s = localStorage.getItem(LS); const d0 = s && JSON.parse(s); if (d0 && d0.cats) show(d0); } catch (e) {}
-  }
   if (q.get('mock') === null) {
     new Promise((ok, ng) => {
       const sc = document.createElement('script');
