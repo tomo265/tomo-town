@@ -20,7 +20,7 @@ header h1{margin:0;font-size:19px}
 main{padding:4px 12px 40px}
 .card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
 .sum{display:flex;justify-content:space-between;align-items:baseline}
-.sum b{font-size:26px} .sum.inc2{margin-top:4px;color:var(--sub)} .sum.inc2.tap{cursor:pointer} .sum.inc2 b{font-size:17px;color:var(--sub)}
+.sum b{font-size:24px} .sum.inc2{margin-bottom:6px} .sum.inc2.tap{cursor:pointer} .sum.save{margin-top:6px;padding-top:8px;border-top:1px solid var(--line)} .sum.save b{color:var(--teal)} .sum.save.minus b{color:#D9534F}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips span{background:var(--mint);border-radius:999px;padding:5px 10px;font-size:13px}
 .note{font-size:12px;color:var(--sub);margin-top:8px}
@@ -214,12 +214,13 @@ main{padding:4px 12px 40px}
     main.innerHTML = '';
 
     // いつも上に出す:今月の合計・目標・手取りの残り
-    const sum = h('<div class="card"><div class="sum"><span>今月の合計</span><b></b></div><div class="chips"></div></div>');
-    sum.querySelector('b').textContent = yen(total);
+    // 上の枠の並び(2026-12-21 伊東さん):今月の収入 → 今月の出費 → 今月の残り(収入−出費、月の途中なので「貯金」ではなく「残り」)。収入を入れていない月は出費だけ
+    const sum = h('<div class="card"><div class="sum out"><span>今月の出費</span><b></b></div><div class="chips"></div></div>');
+    sum.querySelector('.out b').textContent = yen(total);
     const chips = sum.querySelector('.chips');
-    // 今月の収入の合計(2026-12-21 伊東さん了承):合計のすぐ下に小さく1行。収入を入れた月だけ
     if (d.income) {
-      const ir = h('<div class="sum inc2"><span>今月の収入</span><b></b></div>'); ir.querySelector('b').textContent = yen(d.income); sum.firstElementChild.after(ir);
+      const ir = h('<div class="sum inc2"><span>今月の収入</span><b></b></div>'); ir.querySelector('b').textContent = yen(d.income);
+      sum.prepend(ir);
       // 内訳はふだん隠しておき、押すと開く(2026-12-21 伊東さん)
       const list = d.incomes || [];
       if (list.length) {
@@ -233,10 +234,15 @@ main{padding:4px 12px 40px}
         ir.after(det);
         ir.addEventListener('click', () => { const open = !ir.classList.contains('open'); ir.classList.toggle('open', open); det.style.maxHeight = open ? det.scrollHeight + 'px' : '0px'; });
       }
+      const sv = h('<div class="sum save"><span>今月の残り</span><b></b></div>');
+      const left = d.income - total;
+      sv.querySelector('b').textContent = (left < 0 ? '−' : '') + yen(Math.abs(left));
+      if (left < 0) sv.classList.add('minus');
+      sum.querySelector('.out').after(sv);
+      sum.querySelector('.out b').textContent = '− ' + yen(total); // 引き算の形
     }
     const chip = t => { const s = document.createElement('span'); s.textContent = t; chips.appendChild(s); };
     if (d.goal) chip(d.goal - total >= 0 ? '🎯 目標まであと ' + yen(d.goal - total) : '🎯 目標より ' + yen(total - d.goal) + ' 多め');
-    if (d.income) chip(d.income - total >= 0 ? '💰 残り ' + yen(d.income - total) : '💰 収入より ' + yen(total - d.income) + ' 多め');
     if (!chips.children.length) chips.remove();
     // 収入を入れる・直すボタンはなくした(2026-12-21 伊東さん):入れるのはトーク、直すのは記録の画面
     main.appendChild(sum);
