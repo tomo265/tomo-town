@@ -219,7 +219,7 @@ main{padding:4px 12px 40px}
     if (d.goal) chip(d.goal - total >= 0 ? '🎯 目標まであと ' + yen(d.goal - total) : '🎯 目標より ' + yen(total - d.goal) + ' 多め');
     if (d.income) chip(d.income - total >= 0 ? '💰 残り ' + yen(d.income - total) : '💰 収入より ' + yen(total - d.income) + ' 多め');
     if (!chips.children.length) chips.remove();
-    incomeRow(sum, d);
+    // 収入を入れる・直すボタンはなくした(2026-12-21 伊東さん):入れるのはトーク、直すのは記録の画面
     main.appendChild(sum);
 
     // 割合:ドーナツ

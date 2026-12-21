@@ -119,7 +119,8 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     const am = document.createElement('div'); am.className = 'amt'; am.textContent = yen(r.amount);
     info.append(st, am);
     const chip = document.createElement('button'); chip.type = 'button'; chip.className = 'chip';
-    paint(chip, r.cat);
+    // 収入(2026-12-21):項目の代わりに「💰 収入」と出す
+    if (r.inc) { chip.textContent = '💰 収入'; chip.style.backgroundColor = '#FDE68A'; } else paint(chip, r.cat);
     (byKey[r.k] = byKey[r.k] || []).push({ r, row, chip, st, am });
     chip.addEventListener('click', () => openSheet(r, row, chip));
     row.append(info, chip);
@@ -135,13 +136,14 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
   const render = d => {
     if (UP) return; // 写真を選ぶ画面では、選んだ分だけを出す
     list.innerHTML = '';
-    if (!d.rows.length && !d.latest.length) return fail('まだ記録がありません。レシートの写真を送ってみてね。');
+    const inc = (d.income || []).map(x => Object.assign({ inc: true }, x));
+    if (!d.rows.length && !d.latest.length && !inc.length) return fail('まだ記録がありません。レシートの写真を送ってみてね。');
     // 最後に送った分を一番上に出し、その記録は下の日付ごとの一覧には出さない(同じものが2回並ぶと二重に入ったように見えるため、2026-12-16)
     const top = q.get('latest') ? d.latest : [];
     if (top.length) section('直近に記録した分', 'new', top);
     const inTop = {}; top.forEach(r => { inTop[r.k] = 1; });
     const byDay = {};
-    d.rows.filter(r => !inTop[r.k]).forEach(r => { (byDay[r.date] = byDay[r.date] || []).push(r); });
+    d.rows.filter(r => !inTop[r.k]).concat(inc).forEach(r => { (byDay[r.date] = byDay[r.date] || []).push(r); });
     Object.keys(byDay).sort().reverse().forEach(k => section(dayLabel(k), 'day', byDay[k]));
   };
 
@@ -158,7 +160,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     // お店の名前が長くても、金額は切らずに出す
     eStore.value = r.store || ''; eAmt.value = String(Number(r.amount)); eSave.classList.remove('on');
     grid.innerHTML = '';
-    cats.forEach(c => {
+    (r.inc ? [] : cats).forEach(c => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = c;
       b.style.backgroundColor = color[c];
       if (c === r.cat) b.className = 'cur';
@@ -199,7 +201,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     const st = eStore.value.trim(), am = amtOf(eAmt.value);
     if (!(am > 0 && am < 1e8)) { toast('金額は数字で入れてね'); return Promise.reject(new Error('amount')); }
     const oldKey = cur.r.k, same = byKey[oldKey] || [cur];
-    return readyP.then(() => sessP).then(() => call({ act: 'edit', k: oldKey, shop: st, yen: am })).then(res => {
+    return readyP.then(() => sessP).then(() => call({ act: cur.r.inc ? 'incedit' : 'edit', k: oldKey, shop: st, yen: am })).then(res => {
       if (!res || !res.ok) throw new Error('edit ' + JSON.stringify(res));
       same.forEach(x => { x.r.store = res.store; x.r.amount = res.amount; x.r.k = res.k; if (x.st) x.st.textContent = (x.r.warn ? '⚠️要確認 ' : '') + (res.store || '(お店なし)'); if (x.am) x.am.textContent = yen(res.amount); });
       delete byKey[oldKey]; byKey[res.k] = same;
@@ -242,7 +244,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
     const cur = current; if (!cur) return;
     if (!confirm('「' + (cur.r.store || '(お店なし)') + '　' + yen(cur.r.amount) + '」を削除しますか？')) return;
     closeSheet();
-    readyP.then(() => sessP).then(() => call({ act: 'del', k: cur.r.k })).then(res => {
+    readyP.then(() => sessP).then(() => call({ act: cur.r.inc ? 'incdel' : 'del', k: cur.r.k })).then(res => {
       if (!res || !res.ok) throw new Error();
       (byKey[cur.r.k] || [cur]).forEach(x => { if (!x.row) return; x.row.classList.add('gone'); setTimeout(() => x.row.remove(), 260); });
       toast('削除しました。');
