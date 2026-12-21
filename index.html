@@ -109,6 +109,9 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
     // 相棒を押すと、名前と顔を変える画面へ
     const pt = document.querySelector('#town .pt');
     if (pt) pt.addEventListener('click', () => { location.href = 'https://miniapp.line.me/' + LIFF_ID + '/partner.html?from=town'; });
+    // 隠れているペット:タップすると相棒の画面で仲間に誘える(2026-12-22 伊東さん)
+    const wd = document.querySelector('#town .wild');
+    if (wd) wd.addEventListener('click', e => { e.stopPropagation(); location.href = 'https://miniapp.line.me/' + LIFF_ID + '/partner.html?from=town&petjoin=1'; });
     if (window.tomoArrive) window.tomoArrive(d.count, d.month);
   };
   // 顔や飾りの絵(下のファイル)を読み込んでから、前回の町を出す
@@ -123,7 +126,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
 <script src="faces.js?v=20261215d"></script>
 <script src="acc.js?v=20261216i"></script>
 <script src="guide.js?v=20261217a"></script>
-<script src="arrive.js?v=20261216g"></script>
+<script src="arrive.js?v=20261222a"></script>
 <script src="bgm.js?v=20261215d"></script>
 </body>
 </html>

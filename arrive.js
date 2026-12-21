@@ -113,7 +113,7 @@
     if (wanderOn) return;
     if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     var pt = document.querySelector('#town .pt'); if (!pt) return;
-    var body = pt.querySelector('.b1'), inner = body && body.parentNode;
+    var body = pt.querySelector('.b1, .mt'), inner = body && body.parentNode;
     if (!body || !inner) return;
     var m = (inner.getAttribute('transform') || '').match(/translate\(([-\d.]+)[ ,]+([-\d.]+)\)/);
     if (!m) return;
@@ -121,7 +121,8 @@
     body.style.animation = 'none';
     var cx = +m[1] + 30;                     // 相棒の真ん中(画面の座標)
     var pad = pt.querySelector('rect[rx="13"]') ? 86 : 48; // ごほうびの吹き出しがあるときは、吹き出しが切れない範囲
-    var minX = pad - cx, maxX = 390 - pad - cx;    // 画面の端に出ない範囲で左右に歩く
+    var pet = pt.querySelector('.pet');
+    var minX = pad - cx, maxX = 390 - pad - cx - (pet ? 44 : 0);    // 画面の端に出ない範囲で左右に歩く
     var X = 0, target = 0, mode = 'idle', until = performance.now() + 1500, mv = IDLE[0], ph = 0, trick = null;
     var pick = function (now) {
       if (Math.random() < 0.55) { mode = 'walk'; var d = (60 + Math.random() * 140) * (Math.random() < 0.5 ? -1 : 1); target = Math.max(minX, Math.min(maxX, X + d)); if (Math.abs(target - X) < 30) target = X - d * 0.6; target = Math.max(minX, Math.min(maxX, target)); }
@@ -139,7 +140,9 @@
         var dir = target > X ? 1 : -1;
         X += dir * 55 * dt;
         if ((dir > 0 && X >= target) || (dir < 0 && X <= target)) { X = target; pick(now); }
-        v.dy = -Math.abs(Math.sin(t * 9)) * 22;          // てくてく弾む
+        var hop = Math.abs(Math.sin(t * 9));
+        v.dy = -hop * 22;          // てくてく弾む
+        var a = hop > 0.3 ? 0.1 * hop : -0.16 * (0.3 - hop) / 0.3; v.sy = 1 + a; v.sx = 1 / Math.sqrt(v.sy); // 跳ねると細長く、着地でつぶれる(2026-12-22 伊東さん)
         v.r = 5 * Math.sin(t * 9);                        // 左右にゆれる
       } else {
         var w = mv(t * 1.1, ph);
@@ -152,7 +155,9 @@
         }
         if (now > until && !trick) pick(now);
       }
+      if (mode !== 'walk') { var br = 1 + 0.045 * Math.sin(t * 2.6); if (v.dy < -4) br *= 1 + Math.min(0.15, -v.dy / 300); v.sy *= br; v.sx /= Math.sqrt(br); } // 息をする・跳ぶと伸びる
       pt.setAttribute('transform', 'translate(' + X.toFixed(1) + ' 0)');
+      if (pet) pet.setAttribute('transform', 'translate(0 ' + (-Math.abs(Math.sin(t * (mode === 'walk' ? 9 : 3) + 1)) * (mode === 'walk' ? 8 : 3)).toFixed(1) + ')'); // ペットも一緒にぴょこぴょこ
       body.setAttribute('transform', 'translate(' + v.dx.toFixed(1) + ' ' + v.dy.toFixed(1) + ') rotate(' + v.r.toFixed(1) + ' 100 120) translate(100 190) scale(' + (v.k * v.sx).toFixed(3) + ' ' + v.sy.toFixed(3) + ') translate(-100 -190)');
       requestAnimationFrame(step);
     };

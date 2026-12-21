@@ -57,6 +57,18 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
 .gift .invt{margin:8px 0 14px;font-size:16px;font-weight:700}
 .gift .invb{width:100%;border:0;background:#F08AA6;color:#fff;border-radius:999px;padding:12px;font:700 16px inherit;cursor:pointer}
 .gift .opts span{display:block;margin-top:4px;line-height:1.3;word-break:keep-all;overflow-wrap:anywhere}
+/* ペット(2026-12-22) */
+.hero{position:relative}.hero .petimg{position:absolute;width:64px;height:64px;left:calc(50% + 48px);bottom:6px}
+.pets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pets button{border:2px solid transparent;background:var(--mint);border-radius:14px;padding:2px 2px 6px;cursor:pointer;font:600 11px inherit;color:var(--ink);min-width:0}
+.pets button.on{border-color:var(--ink)}.pets button img{width:100%;aspect-ratio:1;display:block}
+.pets button.q{color:#9BB5B2;font-size:28px;aspect-ratio:1;cursor:default}
+.pets .cnt{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--ink);padding:2px 4px}
+.gift .petbig{width:160px;height:160px;display:block;margin:0 auto}
+.gift .rar{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:#F2A93B}
+.gift .rar.sr{background:linear-gradient(90deg,#F08AA6,#9B7BE0,#5BB8E8)}
+.gift .pets{max-height:52vh;overflow:auto;margin:6px 0}
+.gift .later{width:100%;border:0;background:none;color:var(--ink);padding:10px;font:600 14px inherit;cursor:pointer}
 </style>
 </head>
 <body>
@@ -89,6 +101,10 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
   const authQ = () => SID ? 'skey=' + SID : 'idt=' + encodeURIComponent(idt);
   const callA = q => { const s = SID; return fetchR(API + '?json=1&' + q + '&' + authQ()).then(r => r.json()).then(d => { if (s && d && d.error === 'notfound') { SID = ''; return callA(q); } if (d && d.sid) SID = d.sid; return d; }); };
 
+  // ペット(2026-12-22):絵は Cloud Run の /a/pets/ から
+  const PET_IMG = n => API.replace(/\/$/, '') + '/a/pets/pet_' + ('0' + n).slice(-2) + '.png';
+  const PET_NAMES = ["ロシアンブルー", "ぞう", "うずら", "フラミンゴ", "うさぎ", "アルパカ", "マンボウ", "コアラ", "ライオン", "にわとり", "かめ", "しゃち", "ひよこ", "とら", "あざらし", "ひつじ", "モモンガ", "ジンベエザメ", "ウーパールーパー", "フェレット", "パンダ", "ビーバー", "たつのおとしご", "ペンギン", "カバ", "しまうま", "モグラ", "かえる", "オコジョ", "モルモット", "フェネック", "チンアナゴ", "オウム", "ぶた", "ペルシャ", "ヒョウモントカゲモドキ", "きんぎょ", "くまのみ", "ラッコ", "ハリネズミ", "ゴールデンレトリバー", "チーター", "みけねこ", "トイプードル", "きりん", "ダックスフンド", "コウモリ", "ぶんちょう", "ねずみ", "かに", "たこ", "しか", "メンダコ", "カワウソ", "あひる", "カンガルー", "くらげ", "インコ", "ポメラニアン", "アルマジロ", "うし", "シャム", "マンチカン", "きつね", "さる", "ふくろう", "カメレオン", "おおかみ", "カピバラ", "ゴリラ", "スコティッシュフォールド", "なまけもの", "チワワ", "アシカ", "ふぐ", "しばいぬ", "トナカイ", "たぬき", "メインクーン", "りす", "くま", "いるか", "ねこ", "パグ", "やぎ", "つる", "スカンク", "シマエナガ", "アライグマ", "チンチラ", "ハシビロコウ", "くじら", "ペリカン", "コーギー", "レッサーパンダ", "クリオネ", "くじゃく", "すずめ", "うま", "ハムスター"];
+  const PET_RAR = [0, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 2, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 2, 1, 0, 0, 1, 2, 1, 0, 0, 0];
   const render = p => {
     let face = p.face, color = p.color, cat = p.cat;
     const wear = { h: p.h >= 0 ? p.h : -1, w: p.w >= 0 ? p.w : -1, o: p.o >= 0 ? p.o : -1 };
@@ -98,11 +114,13 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
     const top = document.createElement('div'); top.className = 'top';
     top.innerHTML = '<div class="hero"></div><div class="nm"><label for="nm">名前</label><input id="nm" maxlength="10" autocomplete="off"></div>';
     const hero = top.querySelector('.hero');
-    const drawHero = () => { hero.innerHTML = tomo(color, face, 'bob', null, wear); };
+    const pets = p.pets || { own: [], cur: 0, pend: [] };
+    let petCur = pets.cur || 0;
+    const drawHero = () => { hero.innerHTML = tomo(color, face, 'bob', null, wear) + (petCur ? '<img class="petimg" alt="" src="' + PET_IMG(petCur) + '">' : ''); };
     drawHero();
     const inp = top.querySelector('input'); inp.value = p.name || '';
     const seg = document.createElement('div'); seg.className = 'seg';
-    const TABS = [['face', '顔'], ['color', '色'], ['h', '頭'], ['w', '洋服'], ['o', '持ち物']];
+    const TABS = [['face', '顔'], ['color', '色'], ['h', '頭'], ['w', '洋服'], ['o', '持ち物'], ['pet', 'ペット']];
     seg.innerHTML = TABS.map(x => '<button type="button" data-t="' + x[0] + '">' + x[1] + '</button>').join('');
     const box = document.createElement('div'); box.className = 'faces';
     const mark = (wrap, b) => { wrap.querySelectorAll('button.on').forEach(x => x.classList.remove('on')); b.classList.add('on'); };
@@ -115,6 +133,26 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
           const b = document.createElement('button'); b.type = 'button'; b.style.background = c.color; b.setAttribute('aria-label', c.name);
           if (c.name === cat) b.className = 'on';
           b.addEventListener('click', () => { cat = c.name; color = c.color; mark(g, b); drawHero(); });
+          g.appendChild(b);
+        });
+        box.appendChild(g);
+        return;
+      }
+      if (tab === 'pet') {
+        // 図鑑:見つけた子は絵と名前、まだの子は「？」。押すと連れて歩く子を選ぶ
+        const g = document.createElement('div'); g.className = 'pets';
+        const own = new Set(pets.own);
+        const cnt = document.createElement('div'); cnt.className = 'cnt'; cnt.textContent = '見つけたペット ' + own.size + '/' + PET_NAMES.length; g.appendChild(cnt);
+        if (pets.free > 0) { const fb = document.createElement('button'); fb.type = 'button'; fb.className = 'cnt'; fb.style.cssText = 'background:#F08AA6;color:#fff;border-radius:999px;padding:8px'; fb.textContent = '🎉 好きなペットを1匹選べるよ'; fb.addEventListener('click', () => showPetFree(p)); g.appendChild(fb); }
+        const nb = document.createElement('button'); nb.type = 'button'; nb.className = 'none' + (petCur ? '' : ' on'); nb.textContent = 'なし';
+        nb.addEventListener('click', () => { petCur = 0; mark(g, nb); drawHero(); });
+        g.appendChild(nb);
+        PET_NAMES.forEach((nm, i) => {
+          const n = i + 1, b = document.createElement('button'); b.type = 'button';
+          if (!own.has(n)) { b.className = 'q'; b.textContent = '？'; g.appendChild(b); return; }
+          b.innerHTML = '<img alt="" loading="lazy" src="' + PET_IMG(n) + '">'; const sp = document.createElement('span'); sp.textContent = nm; b.appendChild(sp);
+          if (n === petCur) b.className = 'on';
+          b.addEventListener('click', () => { petCur = n; mark(g, b); drawHero(); });
           g.appendChild(b);
         });
         box.appendChild(g);
@@ -158,6 +196,7 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
     save.addEventListener('click', () => {
       save.disabled = true;
       callA('act=psave&pname=' + encodeURIComponent(inp.value) + '&pface=' + face + '&pcat=' + encodeURIComponent(cat || '') + '&phead=' + wear.h + '&pwear=' + wear.w + '&pitem=' + wear.o)
+        .then(r => { if (!r || !r.ok) throw new Error(); return petCur !== (pets.cur || 0) ? callA('act=petset&petpick=' + petCur) : r; })
         .then(r => {
           if (!r || !r.ok) throw new Error();
           toast('保存しました');
@@ -171,7 +210,9 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
     });
     document.querySelectorAll('.bar').forEach(x => x.remove());
     document.body.appendChild(bar);
-    if (p.inviteNew && p.inviteNew.length) showInvite(p);
+    if (q.get('petjoin') && pets.pend && pets.pend.length) showPet(p);
+    else if (pets.free > 0) showPetFree(p);
+    else if (p.inviteNew && p.inviteNew.length) showInvite(p);
     else if (p.gift && p.gift.length) showGift(p);
   };
   // ごほうび(2026-12-16):まだ持っていない飾りが3つ出て、1つ選ぶ。選んだ物はその場で相棒に付ける。開き直しても同じ3つ
@@ -204,6 +245,58 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
       opts.appendChild(b);
     });
     box.append(h, opts); ov.appendChild(box); document.body.appendChild(ov);
+  };
+  // 隠れていたペットを見つけた(2026-12-22):「仲間にする」で図鑑に入る。はじめての子はすぐ連れて歩く
+  const showPet = p => {
+    document.querySelectorAll('.gift').forEach(x => x.remove());
+    const n = p.pets.pend[0], nm = PET_NAMES[n - 1] || '';
+    const ov = document.createElement('div'); ov.className = 'gift';
+    const box = document.createElement('div'); box.className = 'box';
+    const r = PET_RAR[n - 1];
+    box.innerHTML = (r ? '<span class="rar' + (r === 2 ? ' sr' : '') + '">' + (r === 2 ? '激レア' : 'レア') + '</span>' : '') + '<img class="petbig" alt="" src="' + PET_IMG(n) + '">';
+    const t = document.createElement('div'); t.className = 'invt'; t.textContent = '🐾 ' + nm + 'を見つけたよ！';
+    const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'invb'; ok.textContent = '仲間にする';
+    const later = document.createElement('button'); later.type = 'button'; later.className = 'later'; later.textContent = 'あとで';
+    later.addEventListener('click', () => ov.remove());
+    ok.addEventListener('click', () => {
+      ok.disabled = true;
+      callA('act=petjoin').then(r => {
+        if (!r || !r.ok) throw new Error();
+        ov.remove();
+        p.pets = { own: r.own, cur: r.cur, pend: [], free: p.pets.free || 0 };
+        render(p);
+        toast(nm + 'が仲間になったよ！');
+      }).catch(() => { toast('うまくいきませんでした。もう一度お試しください。'); ok.disabled = false; });
+    });
+    box.append(t, ok, later); ov.appendChild(box); document.body.appendChild(ov);
+  };
+  // 3か月続けたごほうび(2026-12-22):まだ持っていない子から好きな1匹を選ぶ
+  const showPetFree = p => {
+    document.querySelectorAll('.gift').forEach(x => x.remove());
+    const own = new Set(p.pets.own);
+    const ov = document.createElement('div'); ov.className = 'gift';
+    const box = document.createElement('div'); box.className = 'box';
+    const h = document.createElement('h2'); h.textContent = '🎉 3か月続けたごほうび！好きなペットを1匹選んでね';
+    const g = document.createElement('div'); g.className = 'pets';
+    PET_NAMES.forEach((nm, i) => {
+      const n = i + 1; if (own.has(n)) return;
+      const b = document.createElement('button'); b.type = 'button';
+      b.innerHTML = '<img alt="" loading="lazy" src="' + PET_IMG(n) + '">'; const sp = document.createElement('span'); sp.textContent = nm; b.appendChild(sp);
+      b.addEventListener('click', () => {
+        g.querySelectorAll('button').forEach(y => { y.disabled = true; });
+        callA('act=petfree&petpick=' + n).then(r => {
+          if (!r || !r.ok) throw new Error();
+          ov.remove();
+          p.pets = { own: r.own, cur: r.cur, pend: (p.pets.pend || []).filter(x => x !== n), free: r.free };
+          render(p);
+          toast(nm + 'が仲間になったよ！');
+        }).catch(() => { toast('うまくいきませんでした。もう一度お試しください。'); g.querySelectorAll('button').forEach(y => { y.disabled = false; }); });
+      });
+      g.appendChild(b);
+    });
+    const later = document.createElement('button'); later.type = 'button'; later.className = 'later'; later.textContent = 'あとで';
+    later.addEventListener('click', () => ov.remove());
+    box.append(h, g, later); ov.appendChild(box); document.body.appendChild(ov);
   };
   // 招待の特典(2026-12-16):友だちが記録を始めると、招待の飾りがランダムに1つ届いている。1つずつ見せて、最後に相棒に付ける
   const showInvite = p => {
