@@ -20,7 +20,7 @@ header h1{margin:0;font-size:19px}
 main{padding:4px 12px 40px}
 .card{background:#fff;border-radius:16px;padding:16px;margin-top:12px;box-shadow:0 1px 3px rgba(19,78,74,.06)}
 .sum{display:flex;justify-content:space-between;align-items:baseline}
-.sum b{font-size:26px} .sum.inc2{margin-top:4px;color:var(--sub)} .sum.inc2 b{font-size:17px;color:var(--sub)}
+.sum b{font-size:26px} .sum.inc2{margin-top:4px;color:var(--sub)} .sum.inc2.tap{cursor:pointer} .sum.inc2 b{font-size:17px;color:var(--sub)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chips span{background:var(--mint);border-radius:999px;padding:5px 10px;font-size:13px}
 .note{font-size:12px;color:var(--sub);margin-top:8px}
@@ -160,12 +160,13 @@ main{padding:4px 12px 40px}
       const svg = el('svg', { viewBox: '0 0 200 200', class: 'donut' }, rc);
       const R = 70, C = 2 * Math.PI * R;
       el('circle', { cx: 100, cy: 100, r: R, fill: 'none', stroke: '#EEF4F3', 'stroke-width': 30 }, svg);
-      let off = 0;
+      let off = 0; const segs = {};
       items.forEach(x => {
         const len = C * x.v / total;
         const c = el('circle', { cx: 100, cy: 100, r: R, fill: 'none', stroke: color[x.k] || '#ccc', 'stroke-width': 30,
           'stroke-dasharray': '0 ' + C, 'stroke-dashoffset': -off, transform: 'rotate(-90 100 100)' }, svg);
         c.style.transition = 'stroke-dasharray .8s ease-out';
+        segs[x.k] = c; // 色の部分を押しても、その項目の明細が開く(2026-12-21 伊東さん)
         const gap = items.length > 1 ? 1.5 : 0; // 1項目だけのときは輪に切れ目を入れない
         requestAnimationFrame(() => requestAnimationFrame(() => c.setAttribute('stroke-dasharray', Math.max(len - gap, 0.5) + ' ' + C)));
         off += len;
@@ -195,6 +196,7 @@ main{padding:4px 12px 40px}
             row.classList.toggle('open', open);
             det.style.maxHeight = open ? det.scrollHeight + 'px' : '0px';
           });
+          if (segs[x.k]) { segs[x.k].style.cursor = 'pointer'; segs[x.k].addEventListener('click', () => { if (!row.classList.contains('open')) row.click(); row.scrollIntoView({ behavior: 'smooth', block: 'center' }); }); }
         }
       });
     }
@@ -216,7 +218,22 @@ main{padding:4px 12px 40px}
     sum.querySelector('b').textContent = yen(total);
     const chips = sum.querySelector('.chips');
     // 今月の収入の合計(2026-12-21 伊東さん了承):合計のすぐ下に小さく1行。収入を入れた月だけ
-    if (d.income) { const ir = h('<div class="sum inc2"><span>今月の収入</span><b></b></div>'); ir.querySelector('b').textContent = yen(d.income); sum.firstElementChild.after(ir); }
+    if (d.income) {
+      const ir = h('<div class="sum inc2"><span>今月の収入</span><b></b></div>'); ir.querySelector('b').textContent = yen(d.income); sum.firstElementChild.after(ir);
+      // 内訳はふだん隠しておき、押すと開く(2026-12-21 伊東さん)
+      const list = d.incomes || [];
+      if (list.length) {
+        ir.classList.add('tap'); ir.querySelector('span').textContent = '今月の収入 ›';
+        const det = h('<div class="det"></div>');
+        list.forEach(it => {
+          const r = h('<div class="r"><span class="d"></span><span class="s"></span><span class="a"></span></div>');
+          r.querySelector('.d').textContent = it.d; r.querySelector('.s').textContent = it.s; r.querySelector('.a').textContent = yen(it.a);
+          det.appendChild(r);
+        });
+        ir.after(det);
+        ir.addEventListener('click', () => { const open = !ir.classList.contains('open'); ir.classList.toggle('open', open); det.style.maxHeight = open ? det.scrollHeight + 'px' : '0px'; });
+      }
+    }
     const chip = t => { const s = document.createElement('span'); s.textContent = t; chips.appendChild(s); };
     if (d.goal) chip(d.goal - total >= 0 ? '🎯 目標まであと ' + yen(d.goal - total) : '🎯 目標より ' + yen(total - d.goal) + ' 多め');
     if (d.income) chip(d.income - total >= 0 ? '💰 残り ' + yen(d.income - total) : '💰 収入より ' + yen(total - d.income) + ' 多め');
