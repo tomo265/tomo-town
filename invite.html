@@ -27,7 +27,7 @@ p{margin:0 auto 26px;max-width:320px;line-height:1.8;font-size:15px}
 <script>
 {
 
-  const API = (function () { const G = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec'; try { const q = new URLSearchParams(location.search).get('srv'); if (q) sessionStorage.setItem('srv', q); return (q || sessionStorage.getItem('srv')) === 'test' ? 'https://tomonico-test-878184279513.asia-northeast1.run.app/' : G; } catch (e) { return G; } })(); // srv=test のときは引っ越し先(試験用)につなぐ
+  const API = (function () { const G = 'https://tomonico-878184279513.asia-northeast1.run.app/'; try { const q = new URLSearchParams(location.search).get('srv'); if (q) sessionStorage.setItem('srv', q); return (q || sessionStorage.getItem('srv')) === 'test' ? 'https://tomonico-test-878184279513.asia-northeast1.run.app/' : G; } catch (e) { return G; } })(); // 2026-12-21 Cloud Run に引っ越し。srv=test のときは試験用につなぐ
   const fetchR = (u, o) => { const go = n => fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now() + '_' + n, Object.assign({ cache: 'no-store' }, o || {})).catch(e => { if (n >= 2) throw e; return new Promise(ok => setTimeout(ok, 500 * (n + 1))).then(() => go(n + 1)); }); return go(0); };
   const q = new URLSearchParams(location.search);
   const ENV = q.get('env');

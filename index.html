@@ -40,7 +40,7 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
 <div class="msg" id="msg">読み込んでいます…</div>
 <script>
 {
-  const API = (function () { const G = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec'; try { const q = new URLSearchParams(location.search).get('srv'); if (q) sessionStorage.setItem('srv', q); return (q || sessionStorage.getItem('srv')) === 'test' ? 'https://tomonico-test-878184279513.asia-northeast1.run.app/' : G; } catch (e) { return G; } })(); // srv=test のときは引っ越し先(試験用)につなぐ
+  const API = (function () { const G = 'https://tomonico-878184279513.asia-northeast1.run.app/'; try { const q = new URLSearchParams(location.search).get('srv'); if (q) sessionStorage.setItem('srv', q); return (q || sessionStorage.getItem('srv')) === 'test' ? 'https://tomonico-test-878184279513.asia-northeast1.run.app/' : G; } catch (e) { return G; } })(); // 2026-12-21 Cloud Run に引っ越し。srv=test のときは試験用につなぐ
   const msg = document.getElementById('msg');
   const fail = () => { msg.textContent = 'このページは開けませんでした。トモニコのトークの「TOMOのいろ」から開いてください。'; };
   const ENV = new URLSearchParams(location.search).get('env'); const LIFF_ID = ENV === 'review' ? '2013183942-Fgqfs0u3' : ENV === 'dev' ? '2013183941-EjFmxUxr' : '2013183943-3f6pJHzI';

@@ -71,7 +71,7 @@ body.only #mask{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filte
 <div id="toast"></div>
 <script>
 {
-  const API = (function () { const G = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec'; try { const q = new URLSearchParams(location.search).get('srv'); if (q) sessionStorage.setItem('srv', q); return (q || sessionStorage.getItem('srv')) === 'test' ? 'https://tomonico-test-878184279513.asia-northeast1.run.app/' : G; } catch (e) { return G; } })(); // srv=test のときは引っ越し先(試験用)につなぐ
+  const API = (function () { const G = 'https://tomonico-878184279513.asia-northeast1.run.app/'; try { const q = new URLSearchParams(location.search).get('srv'); if (q) sessionStorage.setItem('srv', q); return (q || sessionStorage.getItem('srv')) === 'test' ? 'https://tomonico-test-878184279513.asia-northeast1.run.app/' : G; } catch (e) { return G; } })(); // 2026-12-21 Cloud Run に引っ越し。srv=test のときは試験用につなぐ
   // 通信が失敗したら、少し待ってもう一度送る(最大2回)。iPhoneのLINEで、しばらく使っていない接続を使い回すと失敗することがあるため(2026-12-16)
   let tries = []; // 失敗までにかかった時間(原因を見分けるため、2026-12-16)
   const fetchR = (u, o) => { const go = n => { const t0 = Date.now(); return fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now() + '_' + n, Object.assign({ cache: 'no-store' }, o || {})).catch(e => { tries.push(Date.now() - t0); if (n >= 2) throw e; return new Promise(ok => setTimeout(ok, 500 * (n + 1))).then(() => go(n + 1)); }); }; return go(0); };
