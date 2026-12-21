@@ -100,7 +100,7 @@ main{padding:4px 12px 40px}
 <main id="main"><div class="msg">読み込んでいます…</div></main>
 <script>
 {
-  const API = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec';
+  const API = (function () { const G = 'https://script.google.com/macros/s/AKfycbyAzjsVMv7puo75VuT-dBpaITIMGFn0ZyZXbk89tjPSqq76Z5om0aNe0eK12CLlK4vJzA/exec'; try { const q = new URLSearchParams(location.search).get('srv'); if (q) sessionStorage.setItem('srv', q); return (q || sessionStorage.getItem('srv')) === 'test' ? 'https://tomonico-test-878184279513.asia-northeast1.run.app/' : G; } catch (e) { return G; } })(); // srv=test のときは引っ越し先(試験用)につなぐ
   // 通信が失敗したら、少し待ってもう一度送る(最大2回)。iPhoneのLINEで、しばらく使っていない接続を使い回すと失敗することがあるため(2026-12-16)
   const fetchR = (u, o) => { const go = n => fetch(u + (u.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now() + '_' + n, Object.assign({ cache: 'no-store' }, o || {})).catch(e => { if (n >= 2) throw e; return new Promise(ok => setTimeout(ok, 500 * (n + 1))).then(() => go(n + 1)); }); return go(0); };
   const q = new URLSearchParams(location.search);
