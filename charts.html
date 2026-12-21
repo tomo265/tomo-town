@@ -124,7 +124,8 @@ main{padding:4px 12px 40px}
   const api = (act, extra) => idtP.then(() => callA('act=' + act + (extra || '')));
   const incomeRow = (card, d) => {
     const box = h('<div class="inc"></div>');
-    const show = () => {
+    // 名前を showInc にした(2026-12-21):外の show(画面全体の描き直し)と同じ名前で、保存後に「残り」が変わらなかったため
+    const showInc = () => {
       box.innerHTML = '';
       // 収入をまだ入れていない人には、説明と空の枠を最初から見せる(押す場所が分かりにくかったため、2026-12-16 伊東さん)
       if (!d.income) { const t = h('<div class="inch"></div>'); t.textContent = '収入を入れると、毎月いくら残せたか分かるよ'; box.appendChild(t); edit(false); return; }
@@ -148,7 +149,7 @@ main{padding:4px 12px 40px}
       box.appendChild(f);
       if (focus) inp.focus();
     };
-    show();
+    showInc();
     card.appendChild(box);
   };
 
@@ -420,9 +421,11 @@ main{padding:4px 12px 40px}
     render(d);
     shown = s;
     if (cur) cur.click();
-    try { localStorage.removeItem(LS); } catch (e) {} // 以前ためていた前回の数字を消す
+    try { localStorage.setItem(LS, s); } catch (e) {}
   };
-  // 前回の数字を先に出すのはやめた(2026-12-21 伊東さん):最新の数字が届いてから一度だけ出す。収入を打っている途中で画面が作り直されて消えたため
+  if (q.get('mock') === null) {
+    try { const s = localStorage.getItem(LS); const d0 = s && JSON.parse(s); if (d0 && d0.cats) show(d0); } catch (e) {}
+  }
   if (q.get('mock') === null) {
     new Promise((ok, ng) => {
       const sc = document.createElement('script');
