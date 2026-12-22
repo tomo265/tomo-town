@@ -146,7 +146,7 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
 <div id="toast"></div>
 <svg width="0" height="0" style="position:absolute"><defs><g id="tb"><line x1="62" y1="112" x2="44" y2="134" stroke="currentColor" stroke-width="12" stroke-linecap="round"></line><line x1="138" y1="112" x2="156" y2="134" stroke="currentColor" stroke-width="12" stroke-linecap="round"></line><path d="M60 30 H140 V170 L130 180 L120 170 L110 180 L100 170 L90 180 L80 170 L70 180 L60 170 Z" fill="currentColor" stroke="currentColor" stroke-width="8" stroke-linejoin="round"></path></g></defs></svg>
 <script src="faces.js?v=20261215d"></script>
-<script src="acc.js?v=20261216i"></script>
+<script src="acc.js?v=20261223b"></script>
 <script>
 {
   const API = (function () { const G = 'https://tomonico-878184279513.asia-northeast1.run.app/'; try { const q = new URLSearchParams(location.search).get('srv'); if (q) sessionStorage.setItem('srv', q); return (q || sessionStorage.getItem('srv')) === 'test' ? 'https://tomonico-test-878184279513.asia-northeast1.run.app/' : G; } catch (e) { return G; } })(); // 2026-12-21 Cloud Run に引っ越し。srv=test のときは試験用につなぐ
@@ -285,9 +285,9 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
   };
   // ごほうび(2026-12-16):まだ持っていない飾りが3つ出て、1つ選ぶ。選んだ物はその場で相棒に付ける。開き直しても同じ3つ
   const NM = window.TOMO_ACC_NAMES || { h: [], w: [], o: [] };
-  const VB = { h: '35 -32 130 130', w: '40 85 120 120', o: '95 35 110 120' };
-  // 招待の羽・マント(洋服の30〜34・37)は体の横に広がるので、全身が入る範囲で見せる
-  const vbOf = (k, n) => k === 'w' && ((n >= 30 && n <= 34) || n === 37) ? '15 -15 190 190' : VB[k];
+  const VB = { h: '30 -40 140 140', w: '40 85 120 120', o: '95 35 110 120' };
+  // 招待の洋服(30番以降)は体の横に広がるので、全身が入る範囲で見せる
+  const vbOf = (k, n) => k === 'w' && n >= 30 ? '3 20 194 178' : VB[k];
   const showGift = p => {
     document.querySelectorAll('.gift').forEach(x => x.remove());
     const ov = document.createElement('div'); ov.className = 'gift';

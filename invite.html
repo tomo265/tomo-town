@@ -6,23 +6,51 @@
 <meta name="robots" content="noindex">
 <title>友だちに紹介</title>
 <style>
-:root{--ink:#134E4A;--sub:#5B7F7C;--line:#E3EEED;--bg:#F4FAFA;--teal:#0ABAB5;--mint:#E8F7F4}
+:root{--ink:#0D3B38;--teal:#0ABAB5;--deep:#0A7672;--paper:#FFFFFF;--bg:#D9F3F0;--dot:#B9CFCC;--round:"Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","M PLUS Rounded 1c","Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:var(--round)}
 .msg{padding:40px 24px;text-align:center;line-height:1.8}
-.wrap{padding:28px 20px calc(28px + env(safe-area-inset-bottom));text-align:center}
-.wrap img{width:120px;height:120px;display:block;margin:8px auto 10px}
-h1{margin:0 0 12px;font-size:22px}
-p{margin:0 auto 26px;max-width:320px;line-height:1.8;font-size:15px}
-.go{width:100%;max-width:340px;border:0;background:#06C755;color:#fff;border-radius:999px;padding:16px;font-family:inherit;font-weight:700;font-size:17px;cursor:pointer}
-.go:disabled{opacity:.6}
-.wrap .qr{display:block;width:180px;height:180px;margin:28px auto 14px;background:#fff;border-radius:16px;padding:12px}
-.lnk{max-width:340px;margin:0 auto 10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--sub);word-break:break-all;text-align:left;user-select:all;-webkit-user-select:all}
-.cp{width:100%;max-width:340px;border:2px solid var(--teal);background:#fff;color:var(--teal);border-radius:999px;padding:13px;font-family:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.pg{max-width:430px;min-height:100vh;min-height:100dvh;margin:0 auto;padding:16px 16px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:center}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;padding:0 0 0 4px}
+.gf{flex:1;min-width:0;margin:0 0 16px;font-weight:700;white-space:nowrap}
+.gf p{margin:0;font-size:min(13.5px,3.5vw);line-height:1.5}
+.gf h2{margin:0 0 12px;font-size:min(20px,5.1vw);line-height:1.35;letter-spacing:-.01em;color:var(--deep)}
+.gf h2:last-child{margin-bottom:0}
+.gf em{font-style:normal;font-size:1.55em;letter-spacing:-.03em;line-height:1.1}
+.gf.one p{font-size:min(15px,3.9vw)}.gf.one h2{font-size:min(25px,6.4vw)}
+/* 招待の飾りを付けたTOMO:紙のうしろに立ち、ときどき着替える */
+.tm{flex:none;width:min(34vw,134px);margin:0 -10px -22px -22px;position:relative}
+.tm svg{display:block;width:100%;overflow:visible}
+.tm .in{animation:pk .6s cubic-bezier(.2,1.4,.4,1) both;transform-origin:50% 90%;transform-box:view-box}
+@keyframes pk{0%{transform:translateY(26px) scale(.94,1.04)}60%{transform:translateY(-7px) scale(1.02,.98)}100%{transform:none}}
+/* 紙 */
+.pp{position:relative;background:var(--paper);border-radius:14px 14px 0 0;padding:20px 18px 12px;margin-bottom:10px;filter:drop-shadow(0 6px 10px rgba(10,118,114,.18))}
+.pp:after{content:"";position:absolute;left:0;right:0;top:100%;height:9px;margin-top:-.5px;background:linear-gradient(135deg,var(--paper) 6.3px,transparent 6.8px) 0 0/18px 9px repeat-x,linear-gradient(225deg,var(--paper) 6.3px,transparent 6.8px) 0 0/18px 9px repeat-x}
+.tk{display:grid;grid-template-columns:min(38vw,150px) 1fr;gap:16px;align-items:center}
+.qr{aspect-ratio:1;display:block}
+.qr svg{width:100%;height:100%;display:block}
+.nt{font-size:min(14.5px,3.7vw);line-height:1.55;font-weight:700}.nt span{white-space:nowrap}
+.nt small{display:block;margin-top:7px;font-size:12px;line-height:1.6;font-weight:400;word-break:auto-phrase;color:#3F6562}
+.lk{display:flex;align-items:center;margin-top:18px;border:1.5px solid var(--ink);border-radius:12px;overflow:hidden}
+.lk span{flex:1;min-width:0;padding:0 12px;font:12px/1.3 ui-monospace,Menlo,monospace;color:#3F6562;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all;-webkit-user-select:all}
+.lk button{flex:none;min-height:44px;border:0;border-left:1.5px solid var(--ink);background:none;color:var(--ink);padding:0 14px;font:700 13px/1 var(--round);cursor:pointer}
+.go{display:block;width:100%;min-height:54px;margin-top:10px;border:0;border-radius:12px;background:var(--ink);color:#fff;font:700 17px/1 var(--round);cursor:pointer}
+.go:active{transform:translateY(1px)}.go:disabled{opacity:.6}
+button:focus-visible{outline:3px solid #FFD66B;outline-offset:2px}
+/* 切り取り線とレシートの明細 */
+.ln{list-style:none;margin:18px 0 0;padding:14px 0 4px;position:relative;border-top:2px dashed var(--dot)}
+.ln:before,.ln:after{content:"";position:absolute;top:-10px;width:18px;height:18px;border-radius:50%;background:var(--bg)}
+.ln:before{left:-27px}.ln:after{right:-27px}
+.ln li{display:flex;align-items:baseline;font-size:13px;line-height:1.9}
+.ln i{flex:1;margin:0 8px;border-bottom:2px dotted var(--dot);transform:translateY(-4px)}
+.ln b{font-weight:700;font-variant-numeric:tabular-nums}
+.ln .sum{font-size:15px;font-weight:700;margin-top:2px}.ln .sum b{font-size:24px;line-height:1.3;color:var(--deep)}
+@media (prefers-reduced-motion:reduce){.tm .in{animation:none}}
 </style>
 </head>
 <body>
 <script src="qr.js?v=20261221"></script>
+<script src="acc.js?v=20261223b"></script>
 <main id="main"></main>
 <script>
 {
@@ -52,18 +80,34 @@ p{margin:0 auto 26px;max-width:320px;line-height:1.8;font-size:15px}
   // (シェアターゲットピッカーは左上の×で閉じられず使い物にならないのでやめた、伊東さん)
   // 招待コードは人ごとにずっと同じなので、スマホに覚えておき、2回目からは待たずに使う
   const KEY = 'tomo_invc_v1';
-  let code = ''; try { code = localStorage.getItem(KEY) || ''; } catch (e) {}
-  let ready = null;
+  const MOCK = /^(127\.0\.0\.1|localhost)$/.test(location.hostname) ? q.get('mock') : null; // 見本は手元で見るときだけ
+  let code = MOCK !== null ? 'k7m2x9qa' : ''; if (!code) try { code = localStorage.getItem(KEY) || ''; } catch (e) {}
+  let ready = null, perk = MOCK === 'perk' ? { joined: 2, paid: 1, free: 1 } : null;
   const url = c => 'https://miniapp.line.me/2013183943-3f6pJHzI/join.html?invc=' + c;
   const msg = c => '写真を送るだけの家計簿『トモニコ』、いっしょに使ってみない？ここから友だちになってね👇\n' + url(c);
+  // 招待でしかもらえない飾り(acc.js の30番以降など)を付けたTOMO。きらきらは acc.js に入っている
+  const LOOKS = [{ h: 36, w: 42, o: 5 }, { h: 1, w: 34, o: 39 }, { h: 30, w: 38, o: 41 }, { h: 38, w: 40, o: 30 }, { h: 37, w: 50, o: 33 }, { h: 20, w: 52, o: 32 }, { h: 40, w: 43, o: 35 }, { h: 39, w: 47, o: 40 }];
+  const tomo = d => { const A = window.TOMO_ACC || { h: [], w: [], o: [] }, a = k => A[k][d[k]] || '';
+    return '<svg viewBox="8 -38 196 224" aria-hidden="true"><g class="in" style="color:#0ABAB5"><g stroke="#0ABAB5" stroke-linecap="round" stroke-linejoin="round" fill="#0ABAB5"><path stroke-width="12" fill="none" d="M62 112 44 134M138 112l18 22"/><path stroke-width="8" d="M60 30H140V170L130 180 120 170 110 180 100 170 90 180 80 170 70 180 60 170Z"/></g>' + a('w') + '<circle cx="85" cy="72" r="6.5" fill="#fff"/><circle cx="115" cy="72" r="6.5" fill="#fff"/><path d="M80 90q20 17 40 0" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"/>' + a('h') + a('o') + '</g></svg>'; };
+  const qrSvg = t => { const k = qrcode(0, 'M'); k.addData(t); k.make(); const n = k.getModuleCount(); let d = ''; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (k.isDark(y, x)) d += 'M' + x + ' ' + y + 'h1v1h-1z';
+    return '<svg viewBox="0 0 ' + n + ' ' + n + '" shape-rendering="crispEdges" role="img" aria-label="招待のQRコード"><path fill="#0D3B38" d="' + d + '"/></svg>'; };
+  let look = 0;
+  // 画面そのものを1枚のレシートに見立てる(2026-12-23 伊東さん「もっとおしゃれに」「一画面にリンクやQRも」)
   const render = () => {
-    main.innerHTML = '';
-    const w = document.createElement('div'); w.className = 'wrap';
-    w.innerHTML = '<img src="tomo.png" alt=""><h1></h1><p></p><button type="button" class="go"></button>';
-    w.querySelector('h1').textContent = '友だちに紹介';
-    w.querySelector('p').textContent = '友だちがトモニコで初めて記録すると、きみの相棒に、招待でしかもらえない飾りが届くよ';
-    const b = w.querySelector('.go');
-    b.textContent = 'LINEで友だちに送る';
+    main.innerHTML = '<div class="pg"><div class="hd"><div class="gf one"></div><div class="tm">' + tomo(LOOKS[look]) + '</div></div><section class="pp"><div class="tk"><div class="qr"></div><div class="nt"></div></div><div class="lk"><span></span><button type="button"></button></div><button type="button" class="go"></button><ul class="ln" hidden></ul></section></div>';
+    const $ = c => main.querySelector(c), nt = $('.nt'), GIFT = '<p>友だちが初めて記録すると</p><h2>招待だけの飾りが<br>きみの相棒に届く！</h2>';
+    $('.gf').innerHTML = GIFT;
+    nt.innerHTML = 'この画面の<br><span>リンクかQRコードから</span><br>紹介してね';
+    // 紹介の特典:有料プランを始めたあとだけ(サーバーが perk を返すときだけ)
+    const showPerk = k => {
+      if (!k || !$('.ln').hidden) return;
+      $('.gf').className = 'gf'; $('.gf').innerHTML = GIFT + '<p>友だちが有料プランを始めると</p><h2><em>1か月分</em>が無料！</h2>';
+      nt.innerHTML = '⚠️ 必ず、この画面の<br><span>リンクかQRコードから</span><br>紹介してね<small>口で伝えただけ・ほかの方法で友だちになった場合は、数えられません。あとから紹介したことにもできません。</small>';
+      $('.ln').innerHTML = '<li>紹介で登録した友だち<i></i><b></b></li><li>有料プランを始めた友だち<i></i><b></b></li><li class="sum">もらった無料<i></i><b></b></li>';
+      const c = main.querySelectorAll('.ln b'); c[0].textContent = Number(k.joined) + '人'; c[1].textContent = Number(k.paid) + '人'; c[2].textContent = Number(k.free) + 'か月分';
+      $('.ln').hidden = false;
+    };
+    const b = $('.go'); b.textContent = 'LINEで友だちに送る';
     b.addEventListener('click', () => {
       b.disabled = true;
       (code ? Promise.resolve(code) : ready).then(c => {
@@ -72,33 +116,25 @@ p{margin:0 auto 26px;max-width:320px;line-height:1.8;font-size:15px}
         setTimeout(() => { b.disabled = false; }, 1500);
       }).catch(() => fail());
     });
-    // LINE以外で送るとき(2026-12-21 伊東さん):その人専用のリンクとQRコードを出し、リンクはコピーできる
-    const extra = document.createElement('div');
-    w.appendChild(extra);
-    const showLink = c => {
-      if (!c || extra.childNodes.length) return;
-      try {
-        const qr = qrcode(0, 'M'); qr.addData(url(c)); qr.make();
-        const img = document.createElement('img'); img.className = 'qr'; img.alt = ''; img.src = qr.createDataURL(6, 0);
-        extra.appendChild(img);
-      } catch (e) {}
-      const l = document.createElement('div'); l.className = 'lnk'; l.textContent = url(c); extra.appendChild(l);
-      const cp = document.createElement('button'); cp.type = 'button'; cp.className = 'cp'; cp.textContent = 'リンクをコピー';
-      cp.addEventListener('click', () => {
-        const done = () => { cp.textContent = 'コピーしました'; setTimeout(() => { cp.textContent = 'リンクをコピー'; }, 2000); };
-        const old = () => { const r = document.createRange(); r.selectNodeContents(l); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand('copy'); done(); } catch (e) {} };
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url(c)).then(done, old); else old();
-      });
-      extra.appendChild(cp);
-    };
+    // LINE以外で送るとき(2026-12-21 伊東さん):その人専用のリンクとQRコード。リンクはコピーできる
+    const l = $('.lk span'), cp = $('.lk button'); cp.textContent = 'リンクをコピー';
+    const showLink = c => { if (!c || l.textContent) return; try { $('.qr').innerHTML = qrSvg(url(c)); } catch (e) {} l.textContent = url(c).replace('https://', ''); l.dataset.u = url(c); };
+    cp.addEventListener('click', () => {
+      if (!l.textContent) return;
+      const done = () => { cp.textContent = 'コピーしました'; setTimeout(() => { cp.textContent = 'リンクをコピー'; }, 2000); };
+      const old = () => { l.textContent = l.dataset.u; const r = document.createRange(); r.selectNodeContents(l); const s = getSelection(); s.removeAllRanges(); s.addRange(r); try { document.execCommand('copy'); done(); } catch (e) {} };
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(l.dataset.u).then(done, old); else old();
+    });
     if (code) showLink(code); else if (ready) ready.then(showLink).catch(() => {});
-    main.appendChild(w);
+    if (perk) showPerk(perk); else if (ready) ready.then(() => showPerk(perk)).catch(() => {});
   };
   window.tomoInviteRender = render;
-  if (q.get('mock') !== null) render();
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) setInterval(() => { const t = main.querySelector('.tm'); if (!t || document.hidden) return; look = (look + 1) % LOOKS.length; t.innerHTML = tomo(LOOKS[look]); }, 4200);
+  if (MOCK !== null) render();
   else {
     // 画面は最初から出し、LINEの準備と招待コードは裏で進める(二重に読み込んで見えるため、2026-12-22 伊東さん)
     ready = start().then(() => callA('act=invcode')).then(d => {
+      if (d && d.perk) perk = d.perk;
       if (!d || !d.code) return code;
       code = d.code; try { localStorage.setItem(KEY, code); } catch (e) {}
       return code;
