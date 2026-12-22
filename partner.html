@@ -65,10 +65,49 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
 .pets button.q{color:#9BB5B2;font-size:28px;aspect-ratio:1;cursor:default}
 .pets .cnt{grid-column:1/-1;font-size:13px;font-weight:700;color:var(--ink);padding:2px 4px}
 .gift .petbig{width:160px;height:160px;display:block;margin:0 auto}
-.gift .rar{display:inline-block;margin:0 0 6px;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;color:#fff;background:#F2A93B}
-.gift .rar.sr{background:linear-gradient(90deg,#F08AA6,#9B7BE0,#5BB8E8)}
 .gift .pets{max-height:52vh;overflow:auto;margin:6px 0}
 .gift .later{width:100%;border:0;background:none;color:var(--ink);padding:10px;font:600 14px inherit;cursor:pointer}
+/* 迷子のペットがこっちを見ている */
+.gift.look .box{padding:0 0 14px;overflow:hidden}.gift.look .invt{padding:0 18px;line-height:1.6;white-space:pre-line}.gift.look .invb{width:calc(100% - 32px);font-family:inherit;font-weight:700;font-size:17px;padding:14px}.gift.look .later{font-family:inherit}
+.scn{position:relative;height:250px;overflow:hidden;background:#C4ECE6 url("data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%2272%22%20height=%2272%22%3E%3Cg%20fill=%22%23fff%22%3E%3Ccircle%20cx=%2218%22%20cy=%2218%22%20r=%226%22%20opacity=%22.85%22/%3E%3Ccircle%20cx=%2254%22%20cy=%2254%22%20r=%226%22%20opacity=%22.85%22/%3E%3C/g%3E%3Cpath%20transform=%22translate%2854%2018%29%22%20d=%22M0-7%201.7-1.7%207%200%201.7%201.7%200%207-1.7%201.7-7%200-1.7-1.7Z%22%20fill=%22%23FFD98A%22/%3E%3Cpath%20transform=%22translate%2818%2054%29%22%20d=%22M0-7%201.7-1.7%207%200%201.7%201.7%200%207-1.7%201.7-7%200-1.7-1.7Z%22%20fill=%22%23F9B9CB%22/%3E%3C/svg%3E");animation:lkpat 9s linear infinite}
+.scn::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 50% 56%,rgba(255,255,255,.75) 0,rgba(255,255,255,0) 58%)}
+.scn .pt{position:absolute;z-index:1;left:50%;bottom:28px;width:180px;height:180px;margin-left:-90px;animation:lkmove 3.6s ease-in-out both}
+.scn .pt img{width:100%;height:100%;display:block;transform-origin:50% 95%;animation:lklook 3.2s ease-in-out 3.6s infinite}
+.gift.look .invt,.gift.look .invb,.gift.look .later{animation:rvup .4s ease-out 3.5s backwards}
+@keyframes lkpat{to{background-position:72px 72px}}
+@keyframes lkmove{0%,8%{transform:translate(290px,0)}18%,30%{transform:translate(142px,0) rotate(-16deg)}37%,38%{transform:translate(290px,0)}38.1%,43%{transform:translate(-290px,0)}52%,64%{transform:translate(-142px,0) rotate(16deg)}71%,72%{transform:translate(-290px,0)}72.1%{transform:translate(0,260px)}84%{transform:translate(0,-26px) scale(.95,1.06)}90%{transform:scale(1.1,.88)}95%{transform:scale(.97,1.04)}100%{transform:none}}
+@keyframes lklook{0%,18%,100%{transform:none}26%,44%{transform:rotate(-9deg)}52%{transform:none}58%{transform:translateY(-10px) scale(.97,1.04)}64%{transform:scale(1.05,.94)}70%{transform:none}76%,92%{transform:rotate(8deg)}}
+@media (prefers-reduced-motion:reduce){.scn *,.gift.look *{animation:none!important}}
+/* 特別な登場(2026-12-22 伊東さん「キラキラ、ピカー、パーン」):招待の特典・ペット */
+.gift.rv{background:radial-gradient(circle at 50% 40%,#1F6F6A 0,#0E3B39 45%,#071F1E 100%);padding:0;overflow:hidden}
+.gift.rv canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+.gift.rv .box{position:relative;z-index:2;background:none;box-shadow:none;color:#fff;padding:18px 24px}
+.gift.rv .stage{position:relative;width:240px;height:240px;margin:6px auto}
+.gift.rv .rays{position:absolute;left:50%;top:50%;width:900px;height:900px;margin:-450px;opacity:0;pointer-events:none;border-radius:50%;background:repeating-conic-gradient(var(--c1) 0 9deg,transparent 9deg 22.5deg);-webkit-mask:radial-gradient(circle,#000 0,rgba(0,0,0,.55) 28%,transparent 62%);mask:radial-gradient(circle,#000 0,rgba(0,0,0,.55) 28%,transparent 62%)}
+.gift.rv.sr .rays{background:repeating-conic-gradient(#FF9DBB 0 9deg,transparent 9deg 22.5deg,#FFE27A 22.5deg 31.5deg,transparent 31.5deg 45deg,#8FE3FF 45deg 54deg,transparent 54deg 67.5deg,#C6A6FF 67.5deg 76.5deg,transparent 76.5deg 90deg)}
+.gift.rv .orb{position:absolute;left:50%;top:50%;width:84px;height:84px;margin:-42px;border-radius:50%;background:radial-gradient(circle,#fff 0 28%,var(--c1) 58%,var(--c1) 72%);box-shadow:0 0 50px 18px var(--c1);animation:rvorb var(--ch) cubic-bezier(.5,0,.8,.6) forwards}
+.gift.rv.sr .orb{animation:rvorb var(--ch) cubic-bezier(.5,0,.8,.6) forwards,rvhue .9s linear infinite}
+.gift.rv .pic{position:relative;display:flex;height:100%;align-items:center;justify-content:center;opacity:0;transform:scale(.1)}
+.gift.rv .pic .petbig{width:200px;height:200px}.gift.rv .pic svg{width:216px;height:238px;overflow:visible}
+.gift.rv .flash{position:absolute;inset:0;background:#fff;opacity:0;z-index:4;pointer-events:none}
+.gift.rv h2,.gift.rv .invt,.gift.rv .invb,.gift.rv .later{visibility:hidden;opacity:0}
+.gift.rv .invt{font-size:20px;margin:10px 0 18px;text-shadow:0 2px 10px rgba(0,0,0,.4)}.gift.rv .later{color:#CFEAE7}
+.gift.rv h2,.gift.rv .invt,.gift.rv .invb,.gift.rv .later{position:relative;z-index:1}
+.gift.rv .invb{font-family:inherit;font-size:17px;font-weight:700;padding:15px}.gift.rv .later{font-family:inherit;font-size:15px}
+.gift.rv.open .orb{display:none}
+.gift.rv.open .rays{opacity:.75;animation:rvspin 26s linear infinite;transition:opacity .5s}
+.gift.rv.open .flash{animation:rvflash .75s ease-out}
+.gift.rv.open .pic{opacity:1;transform:none;animation:rvpop .95s cubic-bezier(.2,.9,.3,1),rvlight .95s ease-out,rvfloat 3s ease-in-out 1s infinite}
+.gift.rv.open h2,.gift.rv.open .invt,.gift.rv.open .invb,.gift.rv.open .later{visibility:visible;opacity:1;animation:rvup .45s ease-out .55s backwards}
+.gift.rv.open .invb,.gift.rv.open .later{animation-delay:.95s}
+@keyframes rvorb{0%{transform:scale(.12)}55%{transform:scale(.75)}62%{transform:translate(-4px,1px) scale(.85)}69%{transform:translate(4px,-2px) scale(.92)}76%{transform:translate(-6px,2px) scale(1.05)}83%{transform:translate(6px,-2px) scale(1.2)}90%{transform:translate(-7px,3px) scale(1.4)}96%{transform:translate(5px,-3px) scale(1.55)}100%{transform:scale(.55)}}
+@keyframes rvhue{to{filter:hue-rotate(360deg)}}
+@keyframes rvflash{0%{opacity:.95}100%{opacity:0}}
+@keyframes rvpop{0%{transform:scale(.1)}38%{transform:scale(1.32,1.2)}56%{transform:scale(.9,1.08)}74%{transform:scale(1.07,.95)}100%{transform:none}}
+@keyframes rvlight{0%,20%{filter:brightness(14)}100%{filter:brightness(1)}}
+@keyframes rvfloat{50%{transform:translateY(-8px)}}
+@keyframes rvspin{to{transform:rotate(360deg)}}
+@keyframes rvup{from{opacity:0;transform:translateY(14px)}}
 </style>
 </head>
 <body>
@@ -104,7 +143,6 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
   // ペット(2026-12-22):絵は Cloud Run の /a/pets/ から
   const PET_IMG = n => API.replace(/\/$/, '') + '/a/pets/pet_' + ('0' + n).slice(-2) + '.png';
   const PET_NAMES = ["ロシアンブルー", "ぞう", "うずら", "フラミンゴ", "うさぎ", "アルパカ", "マンボウ", "コアラ", "ライオン", "にわとり", "かめ", "しゃち", "ひよこ", "とら", "あざらし", "ひつじ", "モモンガ", "ジンベエザメ", "ウーパールーパー", "フェレット", "パンダ", "ビーバー", "たつのおとしご", "ペンギン", "カバ", "しまうま", "モグラ", "かえる", "オコジョ", "モルモット", "フェネック", "チンアナゴ", "オウム", "ぶた", "ペルシャ", "ヒョウモントカゲモドキ", "きんぎょ", "くまのみ", "ラッコ", "ハリネズミ", "ゴールデンレトリバー", "チーター", "みけねこ", "トイプードル", "きりん", "ダックスフンド", "コウモリ", "ぶんちょう", "ねずみ", "かに", "たこ", "しか", "メンダコ", "カワウソ", "あひる", "カンガルー", "くらげ", "インコ", "ポメラニアン", "アルマジロ", "うし", "シャム", "マンチカン", "きつね", "さる", "ふくろう", "カメレオン", "おおかみ", "カピバラ", "ゴリラ", "スコティッシュフォールド", "なまけもの", "チワワ", "アシカ", "ふぐ", "しばいぬ", "トナカイ", "たぬき", "メインクーン", "りす", "くま", "いるか", "ねこ", "パグ", "やぎ", "つる", "スカンク", "シマエナガ", "アライグマ", "チンチラ", "ハシビロコウ", "くじら", "ペリカン", "コーギー", "レッサーパンダ", "クリオネ", "くじゃく", "すずめ", "うま", "ハムスター"];
-  const PET_RAR = [0, 1, 0, 1, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 0, 0, 0, 2, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 2, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 2, 0, 0, 2, 1, 0, 0, 1, 2, 1, 0, 0, 0];
   const render = p => {
     let face = p.face, color = p.color, cat = p.cat;
     const wear = { h: p.h >= 0 ? p.h : -1, w: p.w >= 0 ? p.w : -1, o: p.o >= 0 ? p.o : -1 };
@@ -246,29 +284,81 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
     });
     box.append(h, opts); ov.appendChild(box); document.body.appendChild(ov);
   };
+  // 特別な登場:光の粒が集まる→光の玉がふるえる→ピカッと光って飛び出す→紙吹雪。画面を押すと先に進む。lv=1金色(招待の特典) 2虹色(ペット)
+  const reveal = (ov, box, pic, lv) => {
+    if (ov.rvStop) ov.rvStop();
+    const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const ch = still ? 0 : [1500, 2000, 2900][lv];
+    const cols = [['#A9F0E4', '#FFFFFF', '#FFE9A8'], ['#FFD45E', '#FFF6D6', '#FFAF3D'], ['#FF9DBB', '#FFE27A', '#8FE3FF', '#C6A6FF', '#FFFFFF']][lv];
+    ov.className = 'gift rv' + (lv === 2 ? ' sr' : ''); ov.style.setProperty('--c1', cols[0]); ov.style.setProperty('--ch', ch + 'ms');
+    ov.querySelectorAll('canvas,.flash').forEach(x => x.remove());
+    const st = document.createElement('div'); st.className = 'stage';
+    pic.classList.add('pic'); pic.before(st);
+    const mk = c => { const d = document.createElement('div'); d.className = c; return d; };
+    st.append(mk('rays'), mk('orb'), pic);
+    const cv = document.createElement('canvas'); ov.append(cv, mk('flash'));
+    const W = innerWidth, H = innerHeight, dp = Math.min(2, devicePixelRatio || 1); cv.width = W * dp; cv.height = H * dp;
+    const g = cv.getContext('2d'); g.scale(dp, dp);
+    const rnd = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.floor(Math.random() * a.length)];
+    const star = (x, y, r, c, al, ro) => { g.save(); g.translate(x, y); g.rotate(ro || 0); g.globalAlpha = al; g.fillStyle = c; g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, R = i % 2 ? r * .24 : r; g.lineTo(Math.cos(a) * R, Math.sin(a) * R); } g.fill(); g.restore(); };
+    let ps = [], t0 = performance.now(), last = t0, op = 0, raf = 0, dead = false;
+    const ctr = () => { const b = st.getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; };
+    const burst = () => {
+      const [cx, cy] = ctr();
+      for (let i = 0, n = [70, 110, 170][lv]; i < n; i++) { const a = rnd(0, 6.283), v = rnd(160, 760); ps.push({ k: i % 3 ? 'p' : 's', x: cx, y: cy, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 180, r: rnd(4, 11), c: pick(cols), ro: rnd(0, 6), vr: rnd(-9, 9), l: rnd(1.4, 3), t: 0 }); }
+    };
+    const open = () => { if (op || dead) return; op = performance.now(); ps = ps.filter(p => p.k !== 'g'); ov.classList.add('open'); if (!still) burst(); };
+    const loop = now => {
+      if (dead || !ov.isConnected) return;
+      const dt = Math.min(.05, (now - last) / 1000); last = now; g.clearRect(0, 0, W, H);
+      const [cx, cy] = ctr(), k = ch ? Math.min(1, (now - t0) / ch) : 1;
+      if (!op) for (let i = 0; i < 1 + k * 3; i++) if (Math.random() < .75) ps.push({ k: 'g', a: rnd(0, 6.283), d: rnd(170, 420), r: rnd(4, 12), c: pick(cols), t: 0, l: rnd(.6, 1) });
+      if (op && Math.random() < [.10, .16, .3][lv]) ps.push({ k: 'w', x: cx + rnd(-150, 150), y: cy + rnd(-150, 150), r: rnd(6, 16), c: pick(cols), t: 0, l: rnd(.7, 1.2) });
+      ps = ps.filter(p => (p.t += dt) < p.l);
+      ps.forEach(p => {
+        const q = p.t / p.l;
+        if (p.k === 'g') { const d = p.d * (1 - q * q), a = p.a + q * 1.4; star(cx + Math.cos(a) * d, cy + Math.sin(a) * d, p.r * (1 - q * .5), p.c, Math.min(1, q * 4), a); return; }
+        if (p.k === 'w') { star(p.x, p.y, p.r * Math.sin(q * Math.PI), p.c, 1, q); return; }
+        p.vy += 520 * dt; p.vx *= .985; p.x += p.vx * dt; p.y += p.vy * dt; p.ro += p.vr * dt;
+        const al = Math.min(1, (1 - q) * 2);
+        if (p.k === 's') star(p.x, p.y, p.r * 1.5, p.c, al, p.ro);
+        else { g.save(); g.translate(p.x, p.y); g.rotate(p.ro); g.globalAlpha = al; g.fillStyle = p.c; g.fillRect(-p.r / 2, -p.r / 3 * Math.abs(Math.cos(p.t * 7)), p.r, p.r * .66 * Math.abs(Math.cos(p.t * 7)) + 1); g.restore(); }
+      });
+      raf = requestAnimationFrame(loop);
+    };
+    if (!still) raf = requestAnimationFrame(loop);
+    // 絵が届いてから開く(届かなくても4秒余分に待ったら開く)
+    const im = pic.querySelector('img'), got = !im || im.complete ? Promise.resolve() : new Promise(r => { im.onload = im.onerror = r; setTimeout(r, ch + 4000); });
+    const t1 = setTimeout(() => got.then(open), ch);
+    const skip = () => { if (!op) got.then(open); };
+    setTimeout(() => { if (!dead) ov.addEventListener('click', skip); }, 60); // 直前に押したボタンの分は数えない
+    ov.rvStop = () => { dead = true; clearTimeout(t1); cancelAnimationFrame(raf); ov.removeEventListener('click', skip); };
+  };
   // 隠れていたペットを見つけた(2026-12-22):「仲間にする」で図鑑に入る。はじめての子はすぐ連れて歩く
   const showPet = p => {
     document.querySelectorAll('.gift').forEach(x => x.remove());
     const n = p.pets.pend[0], nm = PET_NAMES[n - 1] || '';
     const ov = document.createElement('div'); ov.className = 'gift';
     const box = document.createElement('div'); box.className = 'box';
-    const r = PET_RAR[n - 1];
-    box.innerHTML = (r ? '<span class="rar' + (r === 2 ? ' sr' : '') + '">' + (r === 2 ? '激レア' : 'レア') + '</span>' : '') + '<img class="petbig" alt="" src="' + PET_IMG(n) + '">';
-    const t = document.createElement('div'); t.className = 'invt'; t.textContent = '🐾 ' + nm + 'を見つけたよ！';
+    // ①柄の背景で、右から・左からのぞいて、下から飛び出してじっと見つめる →「仲間にする」→ ②虹色の演出で仲間になる(2026-12-22 伊東さん)
+    ov.className = 'gift look';
+    box.innerHTML = '<div class="scn"><div class="pt"><img alt="" src="' + PET_IMG(n) + '"></div></div>';
+    const t = document.createElement('div'); t.className = 'invt'; t.textContent = nm + 'が、いっしょに行きたそうに\nこっちを見ているよ';
     const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'invb'; ok.textContent = '仲間にする';
-    const later = document.createElement('button'); later.type = 'button'; later.className = 'later'; later.textContent = 'あとで';
-    later.addEventListener('click', () => ov.remove());
     ok.addEventListener('click', () => {
       ok.disabled = true;
       callA('act=petjoin').then(r => {
         if (!r || !r.ok) throw new Error();
-        ov.remove();
         p.pets = { own: r.own, cur: r.cur, pend: [], free: p.pets.free || 0 };
-        render(p);
-        toast(nm + 'が仲間になったよ！');
+        box.innerHTML = '<div><img class="petbig" alt="" src="' + PET_IMG(n) + '"></div>';
+        const t2 = document.createElement('div'); t2.className = 'invt'; t2.textContent = nm + 'が仲間になったよ！';
+        const cl = document.createElement('button'); cl.type = 'button'; cl.className = 'invb'; cl.textContent = '閉じる';
+        cl.addEventListener('click', () => { ov.remove(); render(p); });
+        box.append(t2, cl);
+        reveal(ov, box, box.querySelector('.petbig').parentNode, 2); // どの子も同じ演出(上下は付けない)
       }).catch(() => { toast('うまくいきませんでした。もう一度お試しください。'); ok.disabled = false; });
     });
-    box.append(t, ok, later); ov.appendChild(box); document.body.appendChild(ov);
+    box.append(t, ok); ov.appendChild(box); document.body.appendChild(ov);
   };
   // 3か月続けたごほうび(2026-12-22):まだ持っていない子から好きな1匹を選ぶ
   const showPetFree = p => {
@@ -323,6 +413,7 @@ input{width:100%;font:16px inherit;padding:10px 12px;border:1px solid var(--line
         });
       });
       box.append(h, pic, t, bt);
+      reveal(ov, box, pic, 1);
     };
     step();
   };
