@@ -23,7 +23,7 @@ p{margin:0 auto 26px;max-width:320px;line-height:1.8;font-size:15px}
 </head>
 <body>
 <script src="qr.js?v=20261221"></script>
-<main id="main"><div class="msg">読み込んでいます…</div></main>
+<main id="main"></main>
 <script>
 {
 
@@ -97,12 +97,13 @@ p{margin:0 auto 26px;max-width:320px;line-height:1.8;font-size:15px}
   window.tomoInviteRender = render;
   if (q.get('mock') !== null) render();
   else {
-    // LINEの準備ができたら、すぐに画面を出す。招待コードは裏で受け取る
-    ready = start().then(() => { render(); return callA('act=invcode'); }).then(d => {
+    // 画面は最初から出し、LINEの準備と招待コードは裏で進める(二重に読み込んで見えるため、2026-12-22 伊東さん)
+    ready = start().then(() => callA('act=invcode')).then(d => {
       if (!d || !d.code) return code;
       code = d.code; try { localStorage.setItem(KEY, code); } catch (e) {}
       return code;
     });
+    render();
     ready.catch(() => { if (!code) fail(); });
   }
 }

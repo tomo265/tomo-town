@@ -49,7 +49,8 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
   // 「直す」「グラフ」などから開いたとき、LINEはいったんこの入口のページを開いてから行き先へ切り替える。そのあいだは町を出さない(2026-12-16、一瞬町が見えるため)
   const ST = new URLSearchParams(location.search).get('liff.state') || '';
   const GOING = !!ST && !/^\/?(index\.html)?([?#]|$)/.test(ST);
-  if (GOING) msg.textContent = '';
+  window.tomoGoing = GOING;
+  if (GOING) { msg.textContent = ''; document.documentElement.style.background = document.body.style.background = '#F4FAFA'; } // 通り抜けるだけのときは、行き先と同じ無地にする(2026-12-22)
   // 鍵付きのボタンから来たら鍵で、リッチメニュー(LIFF)から来たらLINEのIDトークンで、町のデータを取りに行く
   // 10秒待っても返事がなければ、もう一度取りに行く(最大2回)。iPhoneのLINEで接続が途中で切れることがあるため(2026-12-16)
   const fetchT = u => { const go = n => { const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), 10000); return fetch(u + '&_t=' + Date.now() + '_' + n, { cache: 'no-store', signal: ac.signal }).then(r => { clearTimeout(tm); return r.json(); }).catch(e => { clearTimeout(tm); if (n >= 2) throw e; return new Promise(ok => setTimeout(ok, 500)).then(() => go(n + 1)); }); }; return go(0); };
@@ -123,10 +124,9 @@ body{font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic",system-ui,sans-se
   }).catch(() => { if (!shown) fail(); });
 }
 </script>
-<script src="faces.js?v=20261215d"></script>
-<script src="acc.js?v=20261216i"></script>
-<script src="guide.js?v=20261217a"></script>
-<script src="arrive.js?v=20261222a"></script>
-<script src="bgm.js?v=20261215d"></script>
+<script>
+// 町の絵や音楽のプログラム。ほかの画面へ通り抜けるだけのときは読み込まない(2026-12-22)
+if (!window.tomoGoing) ['faces.js?v=20261215d', 'acc.js?v=20261216i', 'guide.js?v=20261217a', 'arrive.js?v=20261222a', 'bgm.js?v=20261215d'].forEach(s => document.write('<script src="' + s + '"><\/script>'));
+</script>
 </body>
 </html>
